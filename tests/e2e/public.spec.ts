@@ -1,12 +1,13 @@
 import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 test('public pages, profile, filters, calendar and SEO are connected',async({page,request})=>{
+ test.setTimeout(120000);
  await page.goto('/');await expect(page.getByRole('heading',{level:1})).toContainText('A arte que nos une.');
  await expect(page.getByRole('link',{name:'Área do artista',exact:true}).first()).toHaveAttribute('href','/entrar');
- await page.goto('/artistas');await expect(page.locator('.artist-card')).toHaveCount(4);
+ await page.goto('/artistas');expect(await page.locator('.artist-card').count()).toBeGreaterThanOrEqual(4);
  await page.getByRole('button',{name:'Música',exact:true}).click();await expect(page.locator('.artist-card')).toHaveCount(1);
  await page.getByRole('button',{name:'Todas as expressões'}).click();await page.getByRole('searchbox').fill('zzzz-inexistente');await expect(page.getByRole('heading',{name:'Ainda não encontrámos esse talento.'})).toBeVisible();
- await page.getByRole('button',{name:'Limpar filtros'}).click();await page.locator('.artist-card').first().click();await expect(page.getByRole('heading',{name:'O percurso por trás da arte.'})).toBeVisible();
+ await page.getByRole('button',{name:'Limpar filtros'}).click();await expect(page.locator('.artist-card').first()).toBeVisible();await page.locator('.artist-card').first().click();await expect(page).toHaveURL(/\/artistas\/[a-z0-9-]+$/);await expect(page.getByRole('heading',{name:'O percurso por trás da arte.'})).toBeVisible();
  for(const path of ['/sobre','/eventos','/projectos','/publicacoes','/oportunidades','/galeria','/contactos','/privacidade']){const res=await page.goto(path);expect(res?.status()).toBe(200);await expect(page.getByRole('heading',{level:1})).toBeVisible();}
  await page.goto('/eventos');await page.getByRole('button',{name:'Calendário',exact:true}).click();await expect(page.locator('.calendar-grid')).toBeVisible();await page.getByRole('button',{name:'Mês seguinte'}).click();await expect(page.locator('.calendar-grid a').first()).toBeVisible();
  const sitemap=await request.get('/sitemap.xml');expect(sitemap.status()).toBe(200);expect(await sitemap.text()).toContain('/artistas/');

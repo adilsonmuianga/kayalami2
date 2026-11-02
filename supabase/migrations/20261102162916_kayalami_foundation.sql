@@ -149,9 +149,11 @@ revoke all on function private.is_published(public.editorial_status,timestamptz,
 grant execute on function private.is_published(public.editorial_status,timestamptz,timestamptz) to anon,authenticated;
 
 create function private.handle_new_user() returns trigger language plpgsql security definer set search_path='' as $$
- begin insert into public.profiles(id,full_name) values(new.id,coalesce(left(new.raw_user_meta_data->>'full_name',160),'')); return new; end
+ begin insert into public.profiles(id,full_name) values(new.id,coalesce(left(new.raw_user_meta_data->>'full_name',160),'')) on conflict (id) do nothing; return new; end
 $$;
-create trigger on_auth_user_created after insert on auth.users for each row execute function private.handle_new_user();
+create or replace function public.on_signup() returns trigger language plpgsql security definer as $$
+ begin insert into public.profiles(id,full_name) values(new.id,coalesce(left(new.raw_user_meta_data->>'full_name',160),'')) on conflict (id) do nothing; return new; end
+$$;
 
 create function private.guard_content() returns trigger language plpgsql set search_path='' as $$
  declare old_json jsonb; new_json jsonb; staff_editor boolean; owner_edit boolean;

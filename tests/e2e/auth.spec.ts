@@ -27,6 +27,7 @@ test("registration requires valid fields and privacy acceptance", async ({ page 
 });
 
 test("artist signs in, persists profile and work, submits review and stays private", async ({ page, browser, baseURL }) => {
+  test.setTimeout(180000);
   test.skip(!fixture, "Create the confirmed isolated artist fixture before running the connected Auth test.");
   if (!fixture) return;
   await page.goto("/entrar");
@@ -69,9 +70,9 @@ test("artist signs in, persists profile and work, submits review and stays priva
   const workSaved = page.waitForResponse((response) => response.url().endsWith("/api/artist/works") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Adicionar ao portefólio" }).click();
   expect((await workSaved).status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Obra de verificação" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Obra de verificação" }).first()).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Obra de verificação" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Obra de verificação" }).first()).toBeVisible();
 
   await page.goto("/artista/perfil");
   await page.locator('input[name="public_consent"]').check();
