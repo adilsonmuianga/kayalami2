@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: { default: 'KAYALAMI — A Arte que Nos Une', template: '%s · KAYALAMI' },
   description: 'Associação de Artistas de Moçambique. Descubra artistas, eventos, projectos e oportunidades culturais.',
-  icons: { icon: '/images/kayalami-logo.jpeg' },
+  icons: { icon: '/images/kayalami-symbol.png', apple: '/images/kayalami-symbol.png' },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="pt-MZ"><body className={`${body.variable} ${display.variable}`}>{children}</body></html>;
