@@ -1,0 +1,1 @@
+export default function ArtistLoading() { return <div className="ka-portal-loading" role="status"><span className="ka-eyebrow">PORTAL DO ARTISTA</span><h1>A preparar o teu espaço…</h1><div className="ka-loading-bar"/></div>; }

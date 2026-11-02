@@ -1,0 +1,2 @@
+'use client';
+export default function AdminError({ reset }: { error: Error; reset: () => void }) { return <div className="adm-panel adm-resource-error" role="alert"><h1>Não foi possível abrir esta área.</h1><p>Verifique a ligação e tente novamente. Se o erro continuar, contacte a equipa responsável pela plataforma.</p><button className="adm-button adm-button-primary" onClick={reset}>Tentar novamente</button></div>; }

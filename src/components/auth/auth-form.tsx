@@ -1,0 +1,86 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/env";
+import { loginSchema, registrationSchema, passwordSchema, safeRedirect } from "@/lib/auth-helpers";
+import { z } from "zod";
+
+type Mode = "login" | "register" | "recover" | "password";
+const labels = { login: "Entrar no meu espaço", register: "Criar a minha conta", recover: "Enviar ligação de recuperação", password: "Guardar nova palavra-passe" };
+
+export function AuthForm({ mode, next = "/artista", admin = false, initialError }: { mode: Mode; next?: string; admin?: boolean; initialError?: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState(initialError ?? "");
+  const [message, setMessage] = useState("");
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(""); setMessage("");
+    if (!isSupabaseConfigured) return;
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim().toLowerCase();
+    const password = String(form.get("password") ?? "");
+    const name = String(form.get("name") ?? "").trim();
+    const result = mode === "login" ? loginSchema.safeParse({ email, password }) : mode === "register" ? registrationSchema.safeParse({ name, email, password, accepted: form.get("accepted") === "on" }) : mode === "recover" ? z.email("Introduza um email válido.").safeParse(email) : passwordSchema.safeParse(password);
+    if (!result.success) { setError(result.error.issues[0]?.message ?? "Verifique os campos."); return; }
+    if ((mode === "register" || mode === "password") && password !== form.get("confirmation")) { setError("As palavras-passe não coincidem."); return; }
+    setBusy(true);
+    try {
+      const supabase = createClient();
+      const destination = safeRedirect(next);
+      if (mode === "login") {
+        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        if (authError) { setError(authError.code === "email_not_confirmed" ? "Confirme o seu email antes de entrar. Verifique também a pasta de spam." : "Não foi possível entrar. Verifique o email e a palavra-passe."); return; }
+        if (admin) {
+          const { data, error: roleError } = await supabase.rpc("get_my_roles");
+          const allowed = !roleError && Array.isArray(data) && data.some((row: { role?: string }) => ["super_admin", "admin", "editor", "publisher", "media_manager", "viewer"].includes(row.role ?? ""));
+          if (!allowed) { await supabase.auth.signOut(); setError("Esta conta não tem acesso à administração. Use a entrada de artista."); return; }
+          router.push(`/auth/mfa?next=${encodeURIComponent(safeRedirect(next, "/admin"))}`);
+        } else router.push(destination);
+        router.refresh();
+      } else if (mode === "register") {
+        const { data, error: authError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/artista` } });
+        if (authError) { setError(authError.code === "over_email_send_rate_limit" ? "Aguarde alguns minutos antes de voltar a pedir o email de confirmação." : "Não foi possível criar a conta. Tente novamente dentro de alguns minutos."); return; }
+        if (data.session) { router.push("/artista"); router.refresh(); }
+        else setMessage("Verifique o seu email e confirme a conta para começar. Se já tiver uma conta com este endereço, entre ou recupere a palavra-passe.");
+      } else if (mode === "recover") {
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/nova-palavra-passe` });
+        if (authError) { setError("Não foi possível enviar a ligação. Aguarde alguns minutos e volte a tentar."); return; }
+        setMessage("Se existir uma conta com este email, receberá uma ligação para definir uma nova palavra-passe.");
+      } else {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) { setError("A ligação expirou. Peça uma nova ligação de recuperação."); return; }
+        const { error: authError } = await supabase.auth.updateUser({ password });
+        if (authError) { setError(authError.code === "same_password" ? "Escolha uma palavra-passe diferente da anterior." : "Não foi possível actualizar a palavra-passe. Peça uma nova ligação."); return; }
+        await supabase.auth.signOut({ scope: "global" });
+        router.push("/entrar?alterada=1"); router.refresh();
+      }
+    } catch { setError("Não foi possível ligar ao serviço. Verifique a sua ligação e tente novamente."); }
+    finally { setBusy(false); }
+  }
+
+  return <>
+    {!isSupabaseConfigured && <div className="ka-notice" role="status"><strong>Estamos a preparar este espaço.</strong><p>A autenticação requer a configuração do projecto Supabase da KAYALAMI. A equipa pode consultar o guia de instalação para activar o acesso seguro.</p></div>}
+    {mode === "login" && !admin && <div className="ka-auth-tabs"><span className="active">Entrar</span><Link href="/registar">Criar conta de artista</Link></div>}
+    {message ? <div className="ka-notice ka-success" role="status"><Mail size={24}/><p>{message}</p><Link href="/entrar">Voltar à entrada <ArrowRight size={16}/></Link></div> : <form className="ka-form" onSubmit={submit} aria-busy={busy}>
+      {mode === "register" && <label className="ka-field">Nome artístico<input name="name" autoComplete="name" required maxLength={120} placeholder="Como te conhece o mundo?" disabled={busy}/></label>}
+      {mode !== "password" && <label className="ka-field">Endereço de email<div className="ka-input-icon"><Mail size={18}/><input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="o.teu.email@exemplo.com" disabled={busy}/></div></label>}
+      {mode !== "recover" && <label className="ka-field"><span>{mode === "password" ? "Nova palavra-passe" : "Palavra-passe"}</span><div className="ka-input-icon"><LockKeyhole size={18}/><input name="password" type={visible ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? 1 : 12} maxLength={128} required placeholder={mode === "login" ? "A tua palavra-passe" : "Pelo menos 12 caracteres"} disabled={busy}/><button className="ka-show-password" type="button" aria-label={visible ? "Ocultar palavra-passe" : "Mostrar palavra-passe"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>}
+      {(mode === "register" || mode === "password") && <label className="ka-field">Confirmar palavra-passe<input name="confirmation" type={visible ? "text" : "password"} autoComplete="new-password" required minLength={12} maxLength={128} disabled={busy}/></label>}
+      {mode === "login" && <div className="ka-form-inline"><span>Sessão protegida</span><Link href="/recuperar">Esqueceste a palavra-passe?</Link></div>}
+      {mode === "register" && <label className="ka-checkbox"><input type="checkbox" name="accepted" required disabled={busy}/><span>Li e aceito a <Link href="/privacidade" target="_blank" rel="noopener noreferrer">política de privacidade</Link>. Os meus dados e obras só serão publicados após o meu consentimento e revisão da equipa.</span></label>}
+      {error && <p className="ka-form-error" role="alert">{error}</p>}
+      <button className="ka-submit" type="submit" disabled={busy || !isSupabaseConfigured}>{busy ? <><LoaderCircle className="ka-spin" size={18}/> A processar…</> : <>{labels[mode]}<ArrowRight size={18}/></>}</button>
+    </form>}
+    {mode === "login" && !admin && <p className="ka-form-note">Ainda não fazes parte? <Link href="/registar">Cria a tua conta</Link></p>}
+    {mode === "register" && <p className="ka-form-note">Já tens uma conta? <Link href="/entrar">Entra no teu espaço</Link></p>}
+    {mode === "recover" && <p className="ka-form-note"><Link href="/entrar">Voltar à entrada</Link></p>}
+    {admin && <p className="ka-form-note">És artista? <Link href="/entrar">Entra no portal do artista</Link></p>}
+  </>;
+}

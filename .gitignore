@@ -1,0 +1,16 @@
+.vercel/
+dist-public/
+website-publico/dist-public/
+node_modules
+node_modules/
+/.next/
+.env*
+!.env.example
+*.tsbuildinfo
+playwright-report/
+test-results/
+supabase/.temp/
+tmp/
+output/
+website-publico/assets/*.png
+!website-publico/assets/kayalami-symbol.png

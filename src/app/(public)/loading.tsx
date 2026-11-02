@@ -1,0 +1,1 @@
+export default function Loading(){return <div className="container section" aria-label="A carregar conteúdos" role="status"><div className="skeleton" style={{height:50,width:'55%',marginBottom:30}}/><div className="loading-grid"><div className="skeleton"/><div className="skeleton"/><div className="skeleton"/></div><span className="sr-only">A carregar…</span></div>;}

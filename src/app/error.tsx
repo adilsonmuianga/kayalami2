@@ -1,0 +1,3 @@
+'use client';
+import Link from 'next/link';
+export default function ErrorPage({reset}:{error:Error&{digest?:string};reset:()=>void}) {return <main className="error-screen"><p className="eyebrow" style={{justifyContent:'center'}}>UMA PAUSA INESPERADA</p><h1>Não conseguimos abrir esta página.</h1><p>A ligação ao serviço pode estar temporariamente indisponível. Tente novamente dentro de instantes.</p><div style={{display:'flex',gap:12,justifyContent:'center'}}><button className="button button-primary" onClick={reset}>Tentar novamente</button><Link className="button button-outline" href="/">Página inicial</Link></div></main>;}

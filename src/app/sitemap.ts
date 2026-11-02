@@ -1,0 +1,4 @@
+import type { MetadataRoute } from 'next';
+import { getPublicData } from '@/server/queries';
+export const dynamic='force-dynamic';
+export default async function sitemap():Promise<MetadataRoute.Sitemap>{const data=await getPublicData();const base=process.env.NEXT_PUBLIC_SITE_URL||'http://localhost:3000';const routes=['','/sobre','/artistas','/eventos','/projectos','/publicacoes','/oportunidades','/galeria','/contactos','/privacidade'];const groups=[['artistas',data.artists],['eventos',data.events],['projectos',data.projects],['publicacoes',data.posts],['oportunidades',data.opportunities],['galeria',data.galleries]] as const;return [...routes.map(path=>({url:`${base}${path}`,changeFrequency:'weekly' as const,priority:path===''?1:.7})),...groups.flatMap(([path,items])=>items.map(item=>({url:`${base}/${path}/${item.slug}`,changeFrequency:'weekly' as const,priority:.6})))];}
