@@ -9,7 +9,6 @@ export async function apiIdentity(permission='admin.read',write=false) {
  const identity=await getIdentity();
  if(!identity) throw new ApiError(401,'Inicia sessão para continuar.');
  if(!identity.isStaff||!hasPermission(identity.roles,permission)) throw new ApiError(403,'Não tens autorização para esta operação.');
- if(write && identity.aal!=='aal2') throw new ApiError(403,'Confirma a autenticação de dois factores antes de alterar dados.');
  return identity;
 }
 export function checkOrigin(request:Request) {

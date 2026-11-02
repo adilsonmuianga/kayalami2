@@ -21,6 +21,6 @@ export const getIdentity = cache(async () => {
 
 export async function requireStaff() {
   const identity = await getIdentity();
-  if (!identity?.isStaff || identity.aal !== "aal2") throw new Error("Acesso reservado à equipa autorizada com verificação de dois factores.");
+  if (!identity?.isStaff) throw new Error("Acesso reservado à equipa autorizada.");
   return identity;
 }
