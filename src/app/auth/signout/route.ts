@@ -10,7 +10,9 @@ export async function POST(request: NextRequest) {
 
   const host = request.headers.get("host") || "localhost:3000";
   const proto = request.headers.get("x-forwarded-proto") || "http";
-  const targetUrl = new URL("/entrar", `${proto}://${host}`);
+  const nextParam = request.nextUrl.searchParams.get("next");
+  const destination = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/entrar";
+  const targetUrl = new URL(destination, `${proto}://${host}`);
   const response = NextResponse.redirect(targetUrl, 303);
 
   if (isSupabaseConfigured) {
