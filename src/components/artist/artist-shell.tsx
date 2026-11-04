@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, CircleUserRound, FileText, Grid2X2, House, LogOut, Palette } from "lucide-react";
+import { ArrowUpRight, CircleUserRound, FileText, Grid2X2, House, LogOut, Mail, Palette } from "lucide-react";
 import { NotificationCenter } from "@/components/notifications/notification-center";
 import "./artist.css";
 
@@ -10,6 +10,7 @@ const links = [
   { href: "/artista", label: "O meu espaço", icon: House },
   { href: "/artista/perfil", label: "Perfil artístico", icon: CircleUserRound },
   { href: "/artista/portfolio", label: "O meu portefólio", icon: Grid2X2 },
+  { href: "/artista/pedidos", label: "Propostas e Mensagens", icon: Mail },
   { href: "/artista/declaracoes", label: "Extratos & Certificados", icon: FileText },
 ];
 export function ArtistShell({ children, name, email, isStaff }: { children: React.ReactNode; name: string; email: string; isStaff: boolean }) {
