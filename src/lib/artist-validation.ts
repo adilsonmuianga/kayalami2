@@ -5,6 +5,7 @@ export const artistProfileSchema = z.object({
   biography: z.string().trim().min(20, "Conte-nos um pouco mais: pelo menos 20 caracteres.").max(10000),
   specialty: z.string().trim().min(2, "Indique a sua área artística.").max(120),
   location: z.string().trim().max(160),
+  image_url: z.string().trim().max(1000).optional().nullable(),
   public_consent: z.boolean(),
   submit: z.boolean().default(false),
 }).strict().superRefine((data, context) => {

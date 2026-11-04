@@ -38,7 +38,7 @@ Em **Menus**, use o identificador `header` para o cabeçalho ou `footer` para o 
 
 ## Biblioteca de media
 
-O carregamento aceita imagens JPEG, PNG, WebP e AVIF até 10 MB. O servidor verifica a assinatura, descodifica a imagem e cria uma nova versão WebP sem metadados. Imagens precisam de texto alternativo. Indique também os créditos.
+O carregamento aceita imagens JPEG, PNG, WebP e AVIF até 4 MB, mantendo o pedido abaixo do limite de 4,5 MB das Functions do Vercel. O servidor verifica a assinatura, descodifica a imagem e cria uma nova versão WebP sem metadados. Imagens precisam de texto alternativo. Indique também os créditos.
 
 Ficheiros são privados por defeito. A opção de carregamento público e a acção **Aprovar publicação do ficheiro** exigem que o responsável confirme a autorização do titular. Os ficheiros privados são consultados através de ligações temporárias autorizadas. A ligação pública só fica disponível depois da confirmação da publicação.
 

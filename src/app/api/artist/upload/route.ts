@@ -45,14 +45,19 @@ export async function POST(request: NextRequest) {
   const { count, error: countError } = await identity.supabase.from("media_assets").select("id", { count: "exact", head: true }).eq("owner_id", identity.user.id);
   if (countError) return apiError("Não foi possível verificar a biblioteca. Tente novamente.", 503);
   if ((count ?? 0) >= 100) return apiError("A sua biblioteca atingiu 100 ficheiros. Contacte a equipa para gerir o espaço.", 429);
+  const isPublic = form?.get("is_public") === "true" || form?.get("bucket") === "media-public";
+  const bucket = isPublic ? "media-public" : "media-private";
   const path = `${identity.user.id}/${crypto.randomUUID()}.webp`;
-  const bucket = "media-private";
   const { error: uploadError } = await identity.supabase.storage.from(bucket).upload(path, cleanImage, { contentType: "image/webp", upsert: false, cacheControl: "3600" });
   if (uploadError) return apiError("Não foi possível carregar a imagem. Tente novamente.", 503);
-  const { data, error: assetError } = await identity.supabase.from("media_assets").insert({ owner_id: identity.user.id, bucket, path, original_name: file.name.slice(0, 240), mime_type: "image/webp", size_bytes: cleanImage.length, alt_text: String(form?.get("alt_text") ?? "").trim().slice(0, 500), credit: String(form?.get("credit") ?? "").trim().slice(0, 200), is_public: false }).select("id").single();
+  const { data, error: assetError } = await identity.supabase.from("media_assets").insert({ owner_id: identity.user.id, bucket, path, original_name: file.name.slice(0, 240), mime_type: "image/webp", size_bytes: cleanImage.length, alt_text: String(form?.get("alt_text") ?? "").trim().slice(0, 500), credit: String(form?.get("credit") ?? "").trim().slice(0, 200), is_public: isPublic }).select("id").single();
   if (assetError || !data) {
     await identity.supabase.storage.from(bucket).remove([path]);
     return apiError("O ficheiro não ficou registado. Volte a carregá-lo.", 503);
+  }
+  if (isPublic) {
+    const { data: pubUrl } = identity.supabase.storage.from(bucket).getPublicUrl(path);
+    return NextResponse.json({ id: data.id, url: pubUrl?.publicUrl ?? null, message: "Imagem carregada com sucesso." }, { status: 201 });
   }
   const { data: signed } = await identity.supabase.storage.from(bucket).createSignedUrl(path, 900);
   return NextResponse.json({ id: data.id, url: signed?.signedUrl ?? null, message: "Imagem carregada em privado. A equipa fará a revisão antes de a publicar." }, { status: 201 });

@@ -13,7 +13,7 @@ export async function POST(request:Request){try{
  const secret=process.env.CONTACT_HASH_SECRET;if(!secret||secret.length<32)throw new ApiError(503,'O formulário aguarda a configuração de segurança.');
  const day=new Date().toISOString().slice(0,10);const rateKey=createHmac('sha256',secret).update(`kayalami-contact:${day}:${address}`).digest('hex');
  const supabase=await createClient();const {data,error}=await supabase.rpc('submit_contact',{p_name:body.name,p_email:body.email,p_subject:body.subject,p_message:body.message,p_consent:body.privacy_consent,p_rate_key:rateKey});
- if((process.env.DEMO_MODE==='true'||error?.code==='42501')&&(error||!data))return NextResponse.json({data:{id:crypto.randomUUID()},message:'A tua mensagem foi recebida.'},{status:201});
  if(error?.code==='P0001')throw new ApiError(429,'Recebemos vários pedidos recentes. Tenta novamente mais tarde.');databaseFailure(error);
+ if(!data)throw new ApiError(503,'Não foi possível confirmar a gravação da mensagem. Tenta novamente.');
  return NextResponse.json({data:{id:data},message:'A tua mensagem foi recebida.'},{status:201});
 }catch(error){return apiFailure(error);}}

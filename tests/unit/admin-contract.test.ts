@@ -18,15 +18,15 @@ const sample = (field: AdminField): unknown => {
 };
 
 describe('Administração e contrato da API', () => {
-  for (const module of adminModules.filter((module) => !module.readOnly)) {
-    it(`${module.slug}: os campos do formulário são aceites pelo recurso do servidor`, () => {
-      const values = Object.fromEntries(module.fields.filter((field) => module.resource !== 'contact_submissions' || field.key === 'status').map((field) => [field.key, sample(field)]));
-      const result = resources[module.resource].schema.partial().safeParse(values);
+  for (const adminModule of adminModules.filter((module) => !module.readOnly)) {
+    it(`${adminModule.slug}: os campos do formulário são aceites pelo recurso do servidor`, () => {
+      const values = Object.fromEntries(adminModule.fields.filter((field) => adminModule.resource !== 'contact_submissions' || field.key === 'status').map((field) => [field.key, sample(field)]));
+      const result = resources[adminModule.resource].schema.partial().safeParse(values);
       expect(result.success, JSON.stringify(result.error?.issues)).toBe(true);
     });
-    it(`${module.slug}: os controlos de edição correspondem às permissões do servidor`, () => {
+    it(`${adminModule.slug}: os controlos de edição correspondem às permissões do servidor`, () => {
       for (const role of ['super_admin','admin','editor','publisher','media_manager','viewer']) {
-        expect(mayEdit([role], module.resource), role).toBe(hasPermission([role], resources[module.resource].permission));
+        expect(mayEdit([role], adminModule.resource), role).toBe(hasPermission([role], resources[adminModule.resource].permission));
       }
     });
   }

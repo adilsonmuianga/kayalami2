@@ -6,13 +6,19 @@ import {readJson} from '@/server/api';
 import {z} from 'zod';
 export async function POST(request:Request){try{
  checkOrigin(request);const {supabase,user}=await apiIdentity('media.edit',true);
- if(Number(request.headers.get('content-length')??0)>11000000)throw new ApiError(413,'O ficheiro excede o limite de 10 MB.');
- const body=await request.formData();const file=body.get('file');if(!(file instanceof File))throw new ApiError(422,'Selecciona um ficheiro.');
- if(file.size===0||file.size>10485760)throw new ApiError(413,'O ficheiro deve ter entre 1 byte e 10 MB.');
+ const limit=4*1024*1024;
+ if(Number(request.headers.get('content-length')??0)>limit+65536)throw new ApiError(413,'O ficheiro excede o limite de 4 MB.');
+ if(!request.body)throw new ApiError(422,'Selecciona um ficheiro.');
+ const reader=request.body.getReader();const chunks:Uint8Array[]=[];let total=0;
+ while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>limit+65536){await reader.cancel();throw new ApiError(413,'O ficheiro excede o limite de 4 MB.');}chunks.push(value);}
+ const bytesBody=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytesBody.set(chunk,offset);offset+=chunk.byteLength;}
+ let body:FormData;try{body=await new Request(request.url,{method:'POST',headers:request.headers,body:bytesBody}).formData();}catch{throw new ApiError(422,'Não foi possível ler o ficheiro. Selecciona-o novamente.');}
+ const file=body.get('file');if(!(file instanceof File))throw new ApiError(422,'Selecciona um ficheiro.');
+ if(file.size===0||file.size>limit)throw new ApiError(413,'O ficheiro deve ter entre 1 byte e 4 MB.');
  const bytes=new Uint8Array(await file.arrayBuffer());const kind=getFileKind(bytes);
- if(!kind||kind.mime!==file.type)throw new ApiError(422,'O conteúdo do ficheiro não corresponde a um formato permitido. Usa JPG, PNG, WebP, AVIF ou PDF.');
- const extension=file.name.split('.').pop()?.toLowerCase();const allowed:Record<string,string[]>={'image/jpeg':['jpg','jpeg'],'image/png':['png'],'image/webp':['webp'],'image/avif':['avif'],'application/pdf':['pdf']};
- if(!extension||!allowed[kind.mime].includes(extension))throw new ApiError(422,'A extensão do ficheiro não corresponde ao seu conteúdo.');
+ if(!kind||!kind.mime.startsWith('image/')||kind.mime!==file.type)throw new ApiError(422,'O conteúdo do ficheiro não corresponde a uma imagem permitida. Usa JPG, PNG, WebP ou AVIF.');
+ const extension=file.name.split('.').pop()?.toLowerCase();const allowed:Record<string,string[]>={'image/jpeg':['jpg','jpeg'],'image/png':['png'],'image/webp':['webp'],'image/avif':['avif']};
+ if(!extension||!allowed[kind.mime]?.includes(extension))throw new ApiError(422,'A extensão do ficheiro não corresponde ao seu conteúdo.');
  const normalized=await normalizeImage(bytes,kind.mime);
  const alt=textSchema.parse(body.get('alt_text')??'');const credit=textSchema.parse(body.get('credit')??'');
  if(kind.mime.startsWith('image/')&&!alt.trim())throw new ApiError(422,'Descreve a imagem no campo de texto alternativo.');
