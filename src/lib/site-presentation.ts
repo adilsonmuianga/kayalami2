@@ -12,7 +12,20 @@ export function publicMetadata(settings: SiteSettings, page?: { title?: string |
     description,
     ...(page?.path ? { alternates: { canonical: page.path } } : {}),
     ...(settings.favicon_url ? { icons: { icon: safeHref(settings.favicon_url, '/images/kayalami-symbol.png') } } : {}),
-    openGraph: { title, description, siteName: settings.name, ...(image ? { images: [safeHref(image, '/images/kayalami-workshop.webp')] } : {}) },
+    openGraph: {
+      title,
+      description,
+      siteName: settings.name,
+      type: 'website',
+      locale: 'pt_MZ',
+      ...(image ? { images: [safeHref(image, '/images/kayalami-workshop.webp')] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      ...(image ? { images: [safeHref(image, '/images/kayalami-workshop.webp')] } : {}),
+    },
   };
 }
 

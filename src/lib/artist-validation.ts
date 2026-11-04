@@ -1,14 +1,20 @@
 import { z } from "zod";
+import { safeUrlSchema } from '@/lib/validations/content';
 
 export const artistProfileSchema = z.object({
-  name: z.string().trim().min(2, "Introduza o seu nome artístico.").max(120),
-  biography: z.string().trim().min(20, "Conte-nos um pouco mais: pelo menos 20 caracteres.").max(10000),
-  specialty: z.string().trim().min(2, "Indique a sua área artística.").max(120),
+  name: z.string().trim().max(120),
+  biography: z.string().trim().max(10000),
+  specialty: z.string().trim().max(120),
   location: z.string().trim().max(160),
-  image_url: z.string().trim().max(1000).optional().nullable(),
+  image_url: safeUrlSchema.optional().nullable(),
+  cover_url: safeUrlSchema.optional().nullable(),
   public_consent: z.boolean(),
   submit: z.boolean().default(false),
+  version: z.number().int().nonnegative().default(0),
 }).strict().superRefine((data, context) => {
+  if (data.submit && data.name.length < 2) context.addIssue({ code: 'custom', path: ['name'], message: 'Introduza o seu nome artístico.' });
+  if (data.submit && data.biography.length < 20) context.addIssue({ code: 'custom', path: ['biography'], message: 'Conte-nos um pouco mais: pelo menos 20 caracteres.' });
+  if (data.submit && data.specialty.length < 2) context.addIssue({ code: 'custom', path: ['specialty'], message: 'Indique a sua área artística.' });
   if (data.submit && !data.public_consent) context.addIssue({ code: "custom", path: ["public_consent"], message: "Autorize a publicação do perfil antes de o submeter." });
 });
 
@@ -17,7 +23,7 @@ export const artistWorkSchema = z.object({
   description: z.string().trim().max(2000),
   media_asset_id: z.uuid().nullable(),
   external_url: z.union([z.literal(""), z.url().refine((value) => new URL(value).protocol === "https:", "Use uma ligação HTTPS.")]),
-}).strict().refine((value) => value.media_asset_id || value.external_url, { message: "Adicione uma imagem ou uma ligação HTTPS." });
+}).strict().refine((value) => value.media_asset_id || value.external_url, { message: "Adicione uma imagem ou uma ligação HTTPS." }).refine(value => !(value.media_asset_id && value.external_url), { message: 'Escolha apenas uma opção: carregar imagem ou colocar link.' });
 
 export function inspectImage(bytes: Uint8Array): { mime: string; extension: string } | null {
   if (bytes.length < 12) return null;

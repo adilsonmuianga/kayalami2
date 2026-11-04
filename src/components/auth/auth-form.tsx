@@ -41,16 +41,16 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
           const { data, error: roleError } = await supabase.rpc("get_my_roles");
           const allowed = !roleError && Array.isArray(data) && data.some((row: { role?: string }) => ["super_admin", "admin", "editor", "publisher", "media_manager", "viewer"].includes(row.role ?? ""));
           if (!allowed) { await supabase.auth.signOut(); setError("Esta conta não tem acesso à administração. Use a entrada de artista."); return; }
-          router.push(destination);
+          router.push(`/auth/mfa?next=${encodeURIComponent(destination)}`);
         } else router.push(destination);
         router.refresh();
       } else if (mode === "register") {
-        const { data, error: authError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/artista` } });
+        const { data, error: authError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/confirmar-email` } });
         if (authError) { setError(authError.code === "over_email_send_rate_limit" ? "Aguarde alguns minutos antes de voltar a pedir o email de confirmação." : "Não foi possível criar a conta. Tente novamente dentro de alguns minutos."); return; }
         if (data.session) { router.push("/artista"); router.refresh(); }
         else setMessage("Verifique o seu email e confirme a conta para começar. Se já tiver uma conta com este endereço, entre ou recupere a palavra-passe.");
       } else if (mode === "recover") {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/nova-palavra-passe` });
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/nova-palavra-passe` });
         if (authError) { setError("Não foi possível enviar a ligação. Aguarde alguns minutos e volte a tentar."); return; }
         setMessage("Se existir uma conta com este email, receberá uma ligação para definir uma nova palavra-passe.");
       } else {

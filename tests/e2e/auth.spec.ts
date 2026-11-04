@@ -62,11 +62,10 @@ test("artist signs in, persists profile and work, submits review and stays priva
   expect(invalidUpload.status()).toBe(400);
   await page.locator('input[name="title"]').fill("Obra de verificação");
   await page.locator('textarea[name="description"]').fill("Registo temporário de teste; não representa uma obra real.");
-  await page.locator('input[name="external_url"]').fill("https://example.invalid/obra-de-teste");
   const uploadSaved = page.waitForResponse((response) => response.url().endsWith("/api/artist/upload") && response.request().method() === "POST");
-  await page.locator('input[name="image"]').setInputFiles({ name: "obra-de-teste.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64") });
+  await page.getByRole('group', { name: 'Imagem ou ligação da obra' }).locator('input[type="file"]').setInputFiles({ name: "obra-de-teste.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64") });
   expect((await uploadSaved).status()).toBe(201);
-  await expect(page.getByText("Imagem carregada em privado", { exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Imagem ou ligação da obra' }).getByText("Imagem carregada.", { exact: true })).toBeVisible();
   const workSaved = page.waitForResponse((response) => response.url().endsWith("/api/artist/works") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Adicionar ao portefólio" }).click();
   expect((await workSaved).status()).toBe(200);

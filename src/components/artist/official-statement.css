@@ -1,0 +1,416 @@
+/* Official Statement & Print Stylesheet */
+.ka-statement-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ka-statement-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #ffffff;
+  padding: 20px 24px;
+  border-radius: 12px;
+  border: 1px solid #e1e7e3;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.ka-statement-actions h2 {
+  font-size: 1.25rem;
+  margin: 0 0 4px 0;
+  color: #121815;
+}
+
+.ka-statement-actions p {
+  margin: 0;
+  color: #556b60;
+  font-size: 0.9rem;
+}
+
+.ka-statement-btns {
+  display: flex;
+  gap: 10px;
+}
+
+/* Document Container */
+.ka-printable-document {
+  background: #ffffff;
+  border: 1px solid #d4ded8;
+  border-radius: 8px;
+  padding: 48px;
+  max-width: 960px;
+  margin: 0 auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  color: #1a231f;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+/* Header */
+.ka-doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.ka-doc-brand {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.ka-doc-brand img {
+  max-height: 56px;
+  width: auto;
+  object-fit: contain;
+}
+
+.ka-doc-inst-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #008751;
+  margin: 0 0 2px 0;
+  letter-spacing: 0.5px;
+}
+
+.ka-doc-inst-sub {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2c3e35;
+  margin: 0 0 2px 0;
+}
+
+.ka-doc-inst-address {
+  font-size: 0.75rem;
+  color: #697d73;
+  margin: 0;
+}
+
+.ka-doc-stamp-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.ka-doc-stamp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e8f5ee;
+  color: #008751;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid #b7e0ca;
+  letter-spacing: 0.5px;
+}
+
+.ka-doc-stamp-box small {
+  font-size: 0.75rem;
+  color: #556b60;
+}
+
+.ka-doc-divider {
+  border: none;
+  border-top: 2px solid #008751;
+  margin: 24px 0 28px 0;
+}
+
+/* Title Block */
+.ka-doc-title-block {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.ka-doc-title-block h1 {
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #121815;
+  margin: 0 0 6px 0;
+}
+
+.ka-doc-validity {
+  font-size: 0.82rem;
+  color: #556b60;
+  font-style: italic;
+  max-width: 650px;
+  margin: 0 auto;
+}
+
+/* Section */
+.ka-doc-section {
+  margin-bottom: 28px;
+}
+
+.ka-doc-sec-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #008751;
+  border-bottom: 1px solid #e1e7e3;
+  padding-bottom: 6px;
+  margin: 0 0 14px 0;
+}
+
+.ka-doc-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 24px;
+}
+
+.ka-doc-grid-2 > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.ka-doc-label {
+  font-size: 0.75rem;
+  color: #697d73;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.ka-doc-val {
+  font-size: 0.92rem;
+  color: #121815;
+}
+
+.ka-doc-status-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #008751;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+/* Table */
+.ka-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+
+.ka-doc-table th {
+  background: #f2f6f4;
+  color: #2c3e35;
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid #d4ded8;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.ka-doc-table td {
+  padding: 10px 12px;
+  border: 1px solid #d4ded8;
+  color: #1a231f;
+  vertical-align: middle;
+}
+
+.ka-doc-badge-pub {
+  display: inline-block;
+  background: #e8f5ee;
+  color: #008751;
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.ka-doc-badge-pen {
+  display: inline-block;
+  background: #fef7db;
+  color: #8f6c00;
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.ka-doc-empty {
+  padding: 20px;
+  text-align: center;
+  background: #fafbfa;
+  border: 1px dashed #c0d1c7;
+  border-radius: 6px;
+  color: #697d73;
+  font-size: 0.9rem;
+}
+
+/* Summary Box */
+.ka-doc-summary-box {
+  background: #f7faf8;
+  border: 1px solid #d4ded8;
+  border-radius: 6px;
+  padding: 14px 20px;
+  display: flex;
+  justify-content: space-around;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ka-doc-summary-box div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ka-doc-summary-box span {
+  font-size: 0.75rem;
+  color: #556b60;
+  margin-bottom: 2px;
+}
+
+.ka-doc-summary-box strong {
+  font-size: 1.05rem;
+  color: #008751;
+}
+
+/* Legal Attestation */
+.ka-doc-attestation {
+  background: #ffffff;
+  border-left: 3px solid #008751;
+  padding: 10px 16px;
+  font-size: 0.78rem;
+  color: #556b60;
+  margin-bottom: 36px;
+  line-height: 1.45;
+}
+
+/* Footer & Signatures */
+.ka-doc-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  padding-top: 20px;
+}
+
+.ka-doc-sig-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 220px;
+}
+
+.ka-doc-sig-line {
+  width: 100%;
+  border-bottom: 1px solid #1a231f;
+  margin-bottom: 6px;
+}
+
+.ka-doc-sig-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1a231f;
+  margin: 0;
+}
+
+.ka-doc-sig-role {
+  font-size: 0.72rem;
+  color: #697d73;
+  margin: 0;
+}
+
+/* Seal */
+.ka-doc-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ka-doc-seal-circle {
+  width: 80px;
+  height: 80px;
+  border: 2px dashed #008751;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #008751;
+  font-weight: 800;
+  font-size: 0.65rem;
+  transform: rotate(-10deg);
+  opacity: 0.85;
+}
+
+.ka-doc-seal-circle small {
+  font-size: 0.5rem;
+  color: #c99300;
+}
+
+.ka-doc-hash {
+  text-align: center;
+}
+
+.ka-doc-hash small {
+  display: block;
+  font-size: 0.65rem;
+  color: #697d73;
+}
+
+.ka-doc-hash code {
+  font-size: 0.65rem;
+  color: #2c3e35;
+  background: #eef3f0;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+/* PRINT MEDIA SPECIFIC RULES */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  .ka-portal-sidebar,
+  .ka-portal-top,
+  .ka-portal-footer,
+  .ka-audio-bar,
+  nav,
+  header,
+  footer {
+    display: none !important;
+  }
+
+  .ka-portal,
+  .ka-portal-main,
+  .ka-portal-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  .ka-printable-document {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+    size: A4 portrait;
+  }
+}

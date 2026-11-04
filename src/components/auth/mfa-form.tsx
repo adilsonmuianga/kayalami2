@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { safeRedirect } from "@/lib/auth-helpers";
+import { mfaQrSource } from '@/lib/mfa-qr';
 import { LoaderCircle, ShieldCheck } from "lucide-react";
 
 export function MfaForm({ existingFactorId, next }: { existingFactorId?: string; next: string }) {
@@ -22,7 +23,7 @@ export function MfaForm({ existingFactorId, next }: { existingFactorId?: string;
       for (const factor of factors?.all ?? []) if (factor.status === "unverified" && factor.factor_type === "totp") await supabase.auth.mfa.unenroll({ factorId: factor.id });
       const { data, error: enrollError } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `KAYALAMI ${new Date().toISOString().slice(0, 10)}`, issuer: "KAYALAMI" });
       if (enrollError || !data) { setError("Não foi possível iniciar a configuração. Volte a entrar e tente novamente."); return; }
-      setFactorId(data.id); setQr(data.totp.qr_code); setSecret(data.totp.secret);
+      setFactorId(data.id); setQr(mfaQrSource(data.totp.qr_code)); setSecret(data.totp.secret);
     } catch { setError("Serviço indisponível. Tente novamente."); } finally { setBusy(false); }
   }
   async function verify(event: React.FormEvent<HTMLFormElement>) {
@@ -38,7 +39,7 @@ export function MfaForm({ existingFactorId, next }: { existingFactorId?: string;
   }
   return <div className="ka-form">
     {!factorId ? <><p>Adicione a conta à sua aplicação autenticadora para proteger o acesso à administração.</p><button className="ka-submit" onClick={enroll} disabled={busy}>{busy ? <LoaderCircle className="ka-spin" size={18}/> : <ShieldCheck size={18}/>} Configurar verificação em dois passos</button></> : <>
-      {qr && <div className="ka-mfa-setup"><p>Leia o código QR com uma aplicação autenticadora e introduza o código gerado.</p>{/* Supabase-issued SVG is encoded as an image; never injected into the DOM. */}<img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`} alt="Código QR para configurar a autenticação em dois passos" width={200} height={200}/><details><summary>Não consigo ler o código QR</summary><p>Introduza esta chave na aplicação autenticadora:</p><code>{secret}</code></details></div>}
+      {secret && <div className="ka-mfa-setup"><p>Leia o código QR com uma aplicação autenticadora e introduza o código gerado.</p>{qr && <img src={qr} alt="Código QR para configurar a autenticação em dois passos" width={200} height={200}/>}<details><summary>Não consigo ler o código QR</summary><p>Introduza esta chave na aplicação autenticadora:</p><code>{secret}</code></details></div>}
       <form className="ka-form" onSubmit={verify}><label className="ka-field">Código de verificação<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} minLength={6} required placeholder="000000" disabled={busy}/></label><button className="ka-submit" disabled={busy}>{busy ? "A verificar…" : "Verificar e continuar"}</button></form>
     </>}
     {error && <p className="ka-form-error" role="alert">{error}</p>}

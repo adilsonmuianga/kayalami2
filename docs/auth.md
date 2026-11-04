@@ -6,9 +6,9 @@ O registo público cria exclusivamente uma conta de artista. Não existe entrada
 
 Definir `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no ambiente. Não utilizar `service_role` nem secret keys em variáveis públicas. Sem configuração, o formulário apresenta um aviso e impede operações; não simula uma sessão.
 
-Configurar **Auth > URL Configuration** com o domínio de produção em Site URL e permitir exclusivamente os callbacks de ambientes autorizados: `https://DOMINIO/auth/callback`, `http://localhost:3000/auth/callback`. Manter **Confirm email** activo e definir uma política de palavra-passe com mínimo de 12 caracteres. Configurar SMTP institucional antes de utilização pública. As limitações de envio do SMTP incluído no Supabase não são adequadas para o lançamento.
+Na base atual, o proprietário decidiu manter a configuração existente de URLs. A aplicação usa os retornos já autorizados em produção: `/confirmar-email` para registo e `/nova-palavra-passe` para recuperação. O Site URL legado permanece em `http://localhost:5173`; não configurar templates que dependem de `SiteURL` em produção enquanto esse valor se mantiver. Para desenvolvimento com a allowlist atual, utilizar a origem `http://localhost:5173`. Manter **Confirm email** activo e configurar SMTP institucional antes de utilização pública.
 
-O cliente SSR usa PKCE e cookies. A rota `/auth/callback` troca o `code` pela sessão. Para confirmação independente do navegador que iniciou o registo, configurar o template de confirmação com:
+O cliente SSR usa PKCE e cookies. A rota `/auth/callback` troca o `code` pela sessão; `/confirmar-email` reutiliza essa troca. A página de recuperação encaminha o código para o handler antes de apresentar o formulário. Os exemplos de templates abaixo são uma opção futura para confirmação independente do navegador e exigem primeiro um Site URL de produção correto e autorização para essa configuração:
 
 ```html
 <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Confirmar conta</a>
@@ -29,6 +29,7 @@ As ligações de recuperação dirigem a `/nova-palavra-passe`. A alteração te
 3. Preencher nome artístico, biografia, área e localização geral em `/artista/perfil`.
 4. Guardar rascunho; a operação só apresenta sucesso após persistência.
 5. Em `/artista/portfolio`, adicionar imagens privadas ou ligações HTTPS a obras. Imagens devem ser JPEG, PNG ou WebP com extensão/MIME/assinatura correspondentes e até 4 MB. SVG e ficheiros executáveis são recusados.
+   A fotografia de perfil segue o mesmo carregamento privado. O perfil guarda uma referência estável `/api/media/ID`, sem guardar tokens temporários. Essa rota aplica RLS e Storage antes de gerar uma pré-visualização. Ao aprovar um perfil com fotografia privada e consentimento, um administrador publica a imagem; um publisher sem `media.edit` precisa de a encaminhar primeiro à equipa de media.
 6. Autorizar a publicação e submeter o perfil para revisão. O artista não se pode publicar, activar, destacar ou transferir a propriedade.
 7. A equipa revê o perfil e publica os conteúdos autorizados. Alterações posteriores retiram o perfil da publicação e exigem nova revisão. A remoção de uma obra preserva o ficheiro na biblioteca.
 

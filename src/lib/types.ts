@@ -4,10 +4,10 @@ export type Json = string | number | boolean | null | Json[] | { [key: string]: 
 export interface ContentBase { id: string; slug: string; status: EditorialStatus; is_featured: boolean; published_at: string | null; created_at: string; updated_at: string; deleted_at: string | null; sort_order: number; is_demo: boolean }
 export interface Artist extends ContentBase { owner_id: string | null; name: string; biography: string; specialty: string; location: string; image_url: string | null; cover_url: string | null; is_active: boolean; public_consent: boolean; categories?: ArtisticCategory[]; seo_title?: string | null; seo_description?: string | null }
 export interface EditorialContent extends ContentBase { title: string; summary: string; body: string; image_url: string | null; seo_title?: string | null; seo_description?: string | null }
-export interface Event extends EditorialContent { starts_at: string | null; ends_at: string | null; location: string; event_status: 'scheduled' | 'ongoing' | 'completed' | 'cancelled' }
+export interface Event extends EditorialContent { starts_at: string | null; ends_at: string | null; location: string; event_status: 'scheduled' | 'ongoing' | 'completed' | 'cancelled'; participation_conditions?: string; participation_url?: string | null }
 export interface Project extends EditorialContent { project_status: 'planned' | 'ongoing' | 'completed' }
 export type Post = EditorialContent;
-export interface Opportunity extends EditorialContent { deadline: string | null; promoter: string; application_url: string | null }
+export interface Opportunity extends EditorialContent { deadline: string | null; promoter: string; application_url: string | null; location?: string; eligibility?: string; participation_method?: string; applications_closed?: boolean }
 export interface ArtisticCategory { id: string; name: string; slug: string; sort_order: number }
 export type PageBlockType = 'hero' | 'heading' | 'text' | 'image' | 'video' | 'gallery' | 'cards' | 'artists' | 'events' | 'projects' | 'posts' | 'opportunities' | 'partners' | 'cta' | 'faq' | 'statistics' | 'divider' | 'institutional';
 export interface PageSection { id: string; page_id: string; type: PageBlockType; content: Record<string, Json>; sort_order: number; is_active: boolean }

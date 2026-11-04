@@ -4,9 +4,9 @@ Base mantida por decisão do proprietário: `ardlfomgqwtzpfoovoip`.
 Website de produção: https://kayalami.vercel.app.
 Projeto Vercel: `kayalami-publico`.
 
-Versão preparada: https://kayalami-publico-feaaq34xo-adilsonmuiangas-projects.vercel.app
-(`dpl_F86waxoeD7CrvRsmwhns3ydhzWRY`, estado `READY`, ambiente de produção sem promoção do domínio).
-O navegador confirmou a página inicial, os metadados de partilha, o canonical de produção e as cores vindas da base nesta versão.
+Publicação promovida para https://kayalami.vercel.app. O navegador confirmou a página inicial, os metadados de partilha, o canonical de produção, as cores vindas da base e o formulário administrativo autenticado.
+
+Versão final: `dpl_2GRK5Q3vEYWkGk2hPrXBMKeo4iqg` (`READY`), incluindo o ajuste visual dos seletores. O domínio principal foi confirmado nessa versão após a promoção.
 
 ## Resultados verificados
 
@@ -14,9 +14,9 @@ O navegador confirmou a página inicial, os metadados de partilha, o canonical d
 - O painel existente reconhece a conta indicada pelo proprietário com as funções `super_admin` e `admin`.
 - A função pública de contactos inseriu uma mensagem sintética dentro de uma transação; o registo foi confirmado e a transação revertida. A aplicação deixou de apresentar sucesso quando a base recusa a mensagem.
 - Criação e atualização de um registo sintético em cada um de 25 módulos passaram usando o papel `authenticated`, identidade administrativa e AAL2. Foram incluídos conteúdos editoriais, categorias, portefólios, relações de participantes, galerias e metadados de media, configurações, menus, parceiros e equipa. Todas as alterações foram revertidas.
-- Os buckets `media-public` e `media-private` existem e têm as visibilidades esperadas. Isto não equivale a um upload real de ponta a ponta.
-- Os testes de RLS passaram em 21 de 22 casos contra a configuração atual. O caso que falha permite escrita administrativa sem MFA.
-- A restauração de `private.can_write` para exigir AAL2 passou nos 22 casos, dentro de uma transação revertida. A migração `20261104131031_restore_staff_mfa.sql` guarda essa correção; ainda não foi aplicada permanentemente.
+- O teste real de upload foi concluído pelo formulário privado do portal, sem guardar alterações no perfil. A imagem técnica `kayalami-storage-check.png` foi recodificada para WebP de 46 bytes; o objeto e o catálogo existem em `media-private`, com `is_public=false`. A pré-visualização autenticada carregou com dimensões 1×1, e uma chamada sem sessão à referência devolveu 404. A fotografia original do perfil permaneceu igual.
+- A conta administrativa tem um fator MFA verificado. Depois dessa confirmação, `private.can_write` foi restaurada para exigir AAL2, através do SQL Editor da base atual. A correção está versionada na migração `20261104131031_restore_staff_mfa.sql`; não foi inserido um registo manual no histórico de migrações.
+- Os 25 testes SQL passaram contra a base já corrigida, incluindo a recusa de escrita administrativa AAL1 e de duas origens para a mesma obra. As contas e conteúdos sintéticos desta regressão ficaram numa transação revertida.
 - Não permaneceram contas nem mensagens das verificações de permissões/contactos.
 
 ## Correções na aplicação
@@ -27,17 +27,27 @@ O navegador confirmou a página inicial, os metadados de partilha, o canonical d
 - O editor de blocos guarda os campos usados pelo renderizador e mantém compatibilidade com conteúdos anteriores. FAQ, descrições, vídeos, limites e estatísticas verificadas têm tratamento explícito.
 - Menus principal/cabeçalho/rodapé, equipa com consentimento e artistas participantes têm ligação às consultas públicas.
 - Metadados SEO, favicon, imagem de partilha e cores configuradas são usados pelas páginas públicas.
+- O QR de MFA aceita o SVG já prefixado pelo SDK Supabase, evitando a dupla codificação que impedia a imagem de aparecer.
+- A fotografia do artista é carregada em privado, validada como pertencente à sua biblioteca e guardada com uma referência estável. A publicação do perfil pode publicar a imagem após consentimento, com verificação separada de permissões de media. Um publisher sem `media.edit` recebe uma indicação para revisão pela equipa de media.
+- Os emails usam as rotas já presentes na allowlist, sem alterações à configuração Supabase: `/confirmar-email` e `/nova-palavra-passe`. Os testes verificam a troca de código e o encaminhamento interno; não confirmam entrega de emails.
+- Os campos de imagem dos conteúdos, blocos, configurações, perfil e portefólio oferecem upload ou link. O navegador confirmou que trocar de opção oculta o outro controlo e apaga o valor anterior. A API e a restrição `artist_works_one_image_source` impedem novas escritas com duas origens. A restrição foi adicionada como `NOT VALID` para não reescrever nem eliminar obras antigas; continua a ser aplicada aos novos INSERT/UPDATE.
 
 ## Pendências para concluir a publicação e os fluxos reais
 
-1. A conta administrativa ainda não tem um fator MFA verificado. O proprietário deve configurar o autenticador em `/auth/mfa?next=/admin`. Só depois será ativada a restrição na base e promovida a versão preparada, evitando perda de acesso ao painel.
-2. O Site URL do Supabase permanece em `http://localhost:5173`; os quatro callbacks existentes pertencem às rotas antigas. Foram preparados o domínio de produção e seis callbacks exatos para produção/localhost:3000, aguardando a confirmação pedida antes de guardar.
-3. O SMTP próprio está desativado. A entrega de confirmação de conta e recuperação de palavra-passe para utilizadores reais ainda precisa de configuração e validação.
-4. O upload real de uma imagem sintética privada aguarda a confirmação pedida. Os testes automatizados validam o processamento e o contrato da API, mas usam um adaptador de armazenamento simulado.
-5. O percurso completo de uma nova conta de artista, email e MFA não foi certificado nesta verificação. Não se deve interpretar a passagem dos testes unitários ou SQL como essa certificação.
+1. A conta administrativa já configurou o MFA e a versão publicada exige-o na interface, APIs e base de dados.
+2. O proprietário decidiu manter os URLs do Supabase. As alterações preparadas no formulário de configuração foram descartadas. O Site URL permanece em `http://localhost:5173`, por isso os templates não devem depender dele para ligações de produção. A aplicação passou a usar as duas rotas de retorno já autorizadas.
+3. O proprietário indicou que irá configurar o SMTP; no fim desta verificação, o painel ainda mostrava o SMTP próprio desativado. A entrega de confirmação de conta e recuperação de palavra-passe para utilizadores reais ainda precisa de configuração e validação.
+4. O objeto técnico de 46 bytes permanece privado e identificado na biblioteca, conforme a autorização de teste. Não foi publicado nem associado ao perfil.
+5. O percurso completo de registo e entrega de emails de uma nova conta ainda não foi certificado. MFA e upload privado foram verificados na base real; os testes automatizados não substituem a verificação da entrega de email.
 
 ## Validação local
 
-93 testes Vitest passaram em 10 ficheiros; TypeScript e a compilação de produção passaram. ESLint terminou sem erros, com quatro avisos existentes.
+128 testes Vitest passaram em 16 ficheiros; TypeScript e a compilação de produção passaram. ESLint terminou sem erros, com quatro avisos existentes. A consulta de logs da versão final promovida não devolveu registos `error`/`fatal` na janela de 10 minutos verificada.
 
 O conector Supabase do Codex continuou sem acesso à base escolhida; as verificações SQL foram feitas no painel Supabase autenticado. Nenhuma chave privada, palavra-passe ou segredo TOTP foi recolhido.
+
+## Revisão separada e participação — 4 de Novembro de 2026
+
+Migração `20261104203707_artist_review_and_participation.sql`: rascunhos privados separados dos perfis aprovados, portefólio pendente, decisões com controlo de versão, comentários, notificações por utilizador, referência estruturada de artista em contactos e campos de participação.
+
+Validação local isolada: 25 testes de RLS existentes e 43 novos testes transaccionais em `supabase/tests/artist_review.test.sql`. Os testes verificam preservação pública, privacidade dos rascunhos, impossibilidade de auto-aprovação, MFA, notificações, versões obsoletas, imagens privadas, aprovação e retirada de consentimento. O simulador usa PostgreSQL 17 e helpers locais de JWT/Storage; a verificação no projecto alojado é registada após execução.

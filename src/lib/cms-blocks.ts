@@ -39,7 +39,7 @@ export function normalizeBlockContent(type: PageBlockType, value: Record<string,
 
 export const blockFieldLabels: Record<string, string> = {
   eyebrow: 'Texto acima do título', title: 'Título', description: 'Descrição', body: 'Texto',
-  image_url: 'Ligação da imagem', image_alt: 'Texto alternativo da imagem', image_caption: 'Legenda da imagem',
+  image_url: 'Imagem', image_alt: 'Texto alternativo da imagem', image_caption: 'Legenda da imagem',
   url: 'Ligação da imagem ou vídeo', alt: 'Texto alternativo', caption: 'Legenda',
   button_href: 'Destino do botão', button_label: 'Texto do botão',
   secondary_href: 'Destino do segundo botão', secondary_label: 'Texto do segundo botão',

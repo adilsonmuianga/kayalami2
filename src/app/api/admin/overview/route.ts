@@ -4,7 +4,7 @@ import {hasPermission} from '@/server/resources';
 export async function GET(){try{
  const {supabase,roles}=await apiIdentity();
  const count=(table:string)=>supabase.from(table).select('id',{count:'exact',head:true});
- const queryResults=await Promise.all([count('artists').is('deleted_at',null),count('artists').eq('is_active',true).is('deleted_at',null),count('artists').eq('is_active',false).is('deleted_at',null),count('events').is('deleted_at',null),count('events').gte('starts_at',new Date().toISOString()).is('deleted_at',null),count('projects').is('deleted_at',null),count('posts').eq('status','published').is('deleted_at',null),count('artists').eq('status','pending_review').is('deleted_at',null),...['artists','events','projects','posts','opportunities','pages'].map(table=>count(table).in('status',['draft','pending_review']).is('deleted_at',null))]);
+ const queryResults=await Promise.all([count('artists').is('deleted_at',null),count('artists').eq('is_active',true).is('deleted_at',null),count('artists').eq('is_active',false).is('deleted_at',null),count('events').is('deleted_at',null),count('events').gte('starts_at',new Date().toISOString()).is('deleted_at',null),count('projects').is('deleted_at',null),count('posts').eq('status','published').is('deleted_at',null),count('artist_profile_drafts').eq('state','pending_review'),...['artists','events','projects','posts','opportunities','pages'].map(table=>count(table).in('status',['draft','pending_review']).is('deleted_at',null))]);
  for(const result of queryResults)databaseFailure(result.error);
  const values=queryResults.map(result=>result.count??0);
  let unansweredMessages:number|null=null;

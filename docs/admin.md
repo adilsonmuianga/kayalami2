@@ -57,3 +57,15 @@ Os botões são ajustados à função da conta para facilitar o trabalho. As ver
 `tests/unit/admin-contract.test.ts` verifica que todos os formulários editáveis correspondem aos esquemas da API e que os controlos de edição/publicação correspondem à matriz de permissões. Execute `npm test`, `npm run typecheck` e `npm run lint`.
 
 As operações autenticadas precisam de ser verificadas num projecto Supabase configurado, com utilizadores de teste de cada função, MFA e migrações aplicadas. A existência da interface, por si só, não comprova que essa aceitação operacional foi concluída. Consulte o relatório de entrega para os testes efectivamente executados.
+
+## Origem das imagens
+
+Os campos de imagem dos conteúdos, perfil do artista, portefólio, blocos e configurações apresentam duas opções exclusivas: **Carregar ficheiro** e **Colocar link**. Ao trocar, o valor da opção anterior é limpo. A gravação fica impedida durante o carregamento. A mesma obra não aceita ficheiro e link em simultâneo na interface, API e novas escritas na base de dados.
+
+Os uploads realizados nos campos administrativos ficam públicos; os do portal do artista ficam privados para revisão. A Biblioteca de media continua a permitir o carregamento técnico de ficheiros privados. Os registos antigos não são eliminados ao trocar a origem de uma imagem.
+
+## Revisões dos artistas — Novembro de 2026
+
+A fila `/admin/revisoes-artistas` compara o perfil aprovado com `artist_profile_drafts`. Publicadores aprovam uma versão específica; editores com MFA podem pedir alterações, obrigatoriamente com comentário. Uma decisão sobre uma versão entretanto alterada é recusada. Aprovar actualiza o perfil, publica obras novas e aplica remoções pedidas numa transacção. As fotografias privadas são publicadas pelo fluxo de media autorizado. Decisões criam notificações privadas no painel do artista; não foi configurado envio de email adicional.
+
+Os pedidos de colaboração guardam `contact_submissions.artist_id` e mostram o artista no inbox. Eventos têm condições e ligação de participação; oportunidades têm local/formato, elegibilidade, instruções e encerramento manual. O encerramento por prazo é calculado automaticamente; datas dos eventos usam Africa/Maputo.

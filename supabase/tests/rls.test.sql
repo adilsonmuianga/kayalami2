@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path=public,extensions;
-select plan(22);
+select plan(25);
 
 insert into auth.users(id,email,raw_user_meta_data) values
  ('aaaaaaaa-0000-4000-8000-000000000001','rls-artist-a@example.test','{"role":"super_admin"}'),
@@ -19,6 +19,8 @@ insert into public.artists(id,owner_id,slug,name,status,is_active,public_consent
  ('bbbbbbbb-0000-4000-8000-000000000004',null,'rls-test-no-consent','No consent','published',true,false,now());
 insert into public.artist_private_details(artist_id,email) values ('bbbbbbbb-0000-4000-8000-000000000002','private@example.test');
 insert into public.posts(id,slug,title,status,published_at) values ('cccccccc-0000-4000-8000-000000000001','rls-test-post','Test post','published',now());
+insert into public.media_assets(id,owner_id,bucket,path,original_name,mime_type,size_bytes)
+values ('dddddddd-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001','media-private','aaaaaaaa-0000-4000-8000-000000000001/transaction-only.webp','transaction-only.webp','image/webp',1);
 
 set local role anon;
 select is((select count(*)::integer from public.artists where slug like 'rls-test-%'),1,'anon reads only published active consenting artists');
@@ -52,5 +54,8 @@ select set_config('request.jwt.claims','{"sub":"aaaaaaaa-0000-4000-8000-00000000
 select lives_ok($$update public.artists set status='published',public_consent=true,published_at=now() where id='bbbbbbbb-0000-4000-8000-000000000001'$$,'super admin MFA can publish approved artist');
 select throws_ok($$select public.assign_user_role('aaaaaaaa-0000-4000-8000-000000000004','super_admin',true)$$,'42501',null,'super admin cannot alter own roles');
 select ok((select exists(select 1 from public.audit_logs where table_name='artists' and record_id='bbbbbbbb-0000-4000-8000-000000000001')),'changes produce an audit record');
+select lives_ok($$insert into public.artist_works(artist_id,title,media_asset_id) values ('bbbbbbbb-0000-4000-8000-000000000001','Uploaded work','dddddddd-0000-4000-8000-000000000001')$$,'work accepts an uploaded image alone');
+select lives_ok($$insert into public.artist_works(artist_id,title,external_url) values ('bbbbbbbb-0000-4000-8000-000000000001','Linked work','https://example.invalid/work')$$,'work accepts a link alone');
+select throws_ok($$insert into public.artist_works(artist_id,title,media_asset_id,external_url) values ('bbbbbbbb-0000-4000-8000-000000000001','Dual source work','dddddddd-0000-4000-8000-000000000001','https://example.invalid/work')$$,'23514',null,'database rejects upload and link together');
 select * from finish();
 rollback;
