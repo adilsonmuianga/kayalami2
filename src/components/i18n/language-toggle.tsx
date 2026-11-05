@@ -9,7 +9,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
 
   return (
     <div
-      className={`ka-lang-toggle-wrap ${className}`}
+      className={`ka-lang-toggle-wrap lang-toggle ${className}`}
       role="group"
       aria-label="Seleção de idioma / Language selection"
       style={{
@@ -26,6 +26,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       <Globe size={13} style={{ margin: '0 6px', opacity: 0.6 }} aria-hidden="true" />
       <button
         type="button"
+        className="lang-btn-pt"
         onClick={() => setLanguage('pt')}
         aria-pressed={language === 'pt'}
         style={{
@@ -42,6 +43,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       </button>
       <button
         type="button"
+        className="lang-btn-en"
         onClick={() => setLanguage('en')}
         aria-pressed={language === 'en'}
         style={{

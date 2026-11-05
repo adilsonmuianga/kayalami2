@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { CalendarPlus, Calendar, Download, ChevronDown } from 'lucide-react';
+import { useLanguage } from '@/components/i18n/language-context';
 
 interface AddToCalendarProps {
   title: string;
@@ -24,6 +25,7 @@ export function AddToCalendar({
   endsAt,
   url,
 }: AddToCalendarProps) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -106,7 +108,7 @@ export function AddToCalendar({
         aria-haspopup="true"
       >
         <CalendarPlus size={16} />
-        <span>Adicionar à Agenda</span>
+        <span>{t('calendar.addToCalendar', 'Adicionar à Agenda')}</span>
         <ChevronDown size={14} style={{ opacity: 0.7 }} />
       </button>
 
@@ -149,7 +151,7 @@ export function AddToCalendar({
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
           >
             <Calendar size={16} color="#008751" />
-            <span>Google Calendar</span>
+            <span>{t('calendar.google', 'Google Calendar')}</span>
           </a>
 
           <button
@@ -174,7 +176,7 @@ export function AddToCalendar({
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
             <Download size={16} color="#008751" />
-            <span>Apple / Outlook (.ICS)</span>
+            <span>{t('calendar.ics', 'Apple / Outlook (.ICS)')}</span>
           </button>
         </div>
       )}

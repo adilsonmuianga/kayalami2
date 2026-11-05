@@ -12,6 +12,7 @@ import {
   Music,
 } from 'lucide-react';
 import { useAudioPlayer } from './audio-player-context';
+import { useLanguage } from '@/components/i18n/language-context';
 import './audio-player.css';
 
 function formatSeconds(sec: number): string {
@@ -36,6 +37,7 @@ export function AudioPlayerBar() {
     toggleMute,
     closePlayer,
   } = useAudioPlayer();
+  const { t } = useLanguage();
 
   if (!isVisible || !currentTrack) return null;
 
@@ -53,7 +55,7 @@ export function AudioPlayerBar() {
   return (
     <aside
       className="ka-audio-bar"
-      aria-label="Reprodutor de áudio KAYALAMI"
+      aria-label={t('player.ariaLabel', 'Reprodutor de áudio KAYALAMI')}
       role="region"
     >
       <div className="ka-audio-container">
@@ -97,8 +99,8 @@ export function AudioPlayerBar() {
               type="button"
               className="ka-audio-ctrl-btn"
               onClick={() => handleSkip(-10)}
-              aria-label="Recuar 10 segundos"
-              title="Recuar 10s"
+              aria-label={t('player.rewind', 'Recuar 10 segundos')}
+              title="-10s"
             >
               <RotateCcw size={17} />
             </button>
@@ -107,7 +109,11 @@ export function AudioPlayerBar() {
               type="button"
               className="ka-audio-play-btn"
               onClick={togglePlay}
-              aria-label={isPlaying ? 'Pausar áudio' : 'Reproduzir áudio'}
+              aria-label={
+                isPlaying
+                  ? t('player.pause', 'Pausar áudio')
+                  : t('player.play', 'Reproduzir áudio')
+              }
             >
               {isPlaying ? <Pause size={20} /> : <Play size={20} className="ka-audio-play-icon" />}
             </button>
@@ -116,8 +122,8 @@ export function AudioPlayerBar() {
               type="button"
               className="ka-audio-ctrl-btn"
               onClick={() => handleSkip(10)}
-              aria-label="Avançar 10 segundos"
-              title="Avançar 10s"
+              aria-label={t('player.forward', 'Avançar 10 segundos')}
+              title="+10s"
             >
               <RotateCw size={17} />
             </button>
@@ -134,7 +140,7 @@ export function AudioPlayerBar() {
                 step={0.1}
                 value={currentTime}
                 onChange={handleSeekChange}
-                aria-label="Posição do áudio"
+                aria-label={t('player.timeline', 'Linha de tempo do áudio')}
                 style={{
                   background: `linear-gradient(to right, #008751 ${progressPercent}%, rgba(255,255,255,0.2) ${progressPercent}%)`,
                 }}
@@ -151,7 +157,11 @@ export function AudioPlayerBar() {
               type="button"
               className="ka-audio-ctrl-btn"
               onClick={toggleMute}
-              aria-label={isMuted ? 'Activar som' : 'Silenciar'}
+              aria-label={
+                isMuted
+                  ? t('player.unmute', 'Activar som')
+                  : t('player.mute', 'Silenciar')
+              }
             >
               {isMuted || volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
@@ -163,7 +173,7 @@ export function AudioPlayerBar() {
               step={0.05}
               value={isMuted ? 0 : volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
-              aria-label="Volume"
+              aria-label={t('player.volume', 'Volume')}
             />
           </div>
 
@@ -171,7 +181,7 @@ export function AudioPlayerBar() {
             type="button"
             className="ka-audio-close-btn"
             onClick={closePlayer}
-            aria-label="Fechar reprodutor"
+            aria-label={t('player.close', 'Fechar reprodutor')}
           >
             <X size={18} />
           </button>

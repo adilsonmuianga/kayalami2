@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X, User, Calendar, FileText, Sparkles, FolderGit2, ArrowRight } from 'lucide-react';
 import type { SearchResultItem } from '@/app/api/search/route';
+import { useLanguage } from '@/components/i18n/language-context';
 import './command-palette.css';
 
 interface CommandPaletteProps {
@@ -13,6 +14,7 @@ interface CommandPaletteProps {
 
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   const router = useRouter();
+  const { t, language } = useLanguage();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<string>('all');
   const [results, setResults] = useState<SearchResultItem[]>([]);
@@ -117,6 +119,24 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     }
   };
 
+  const getTypeLabel = (type: SearchResultItem['type'], originalLabel: string) => {
+    if (language === 'pt') return originalLabel;
+    switch (type) {
+      case 'artist':
+        return 'Artist';
+      case 'event':
+        return 'Event';
+      case 'post':
+        return 'News';
+      case 'opportunity':
+        return 'Opportunity';
+      case 'project':
+        return 'Project';
+      default:
+        return originalLabel;
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -129,18 +149,18 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             ref={inputRef}
             type="search"
             className="ka-cmd-input"
-            placeholder="Pesquisar artistas, eventos, notícias, oportunidades…"
+            placeholder={t('search.placeholder', 'Pesquisar artistas, eventos, notícias, oportunidades…')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            aria-label="Pesquisa rápida"
+            aria-label={t('search.srLabel', 'Pesquisa rápida')}
           />
           {query && (
             <button
               type="button"
               className="ka-cmd-clear-btn"
               onClick={() => setQuery('')}
-              aria-label="Limpar texto"
+              aria-label={t('search.clear', 'Limpar texto')}
             >
               <X size={16} />
             </button>
@@ -151,12 +171,12 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         {/* Filter Chips */}
         <div className="ka-cmd-filters">
           {[
-            { id: 'all', label: 'Todos' },
-            { id: 'artist', label: 'Artistas' },
-            { id: 'event', label: 'Eventos' },
-            { id: 'post', label: 'Notícias' },
-            { id: 'opportunity', label: 'Oportunidades' },
-            { id: 'project', label: 'Projectos' },
+            { id: 'all', label: t('search.chip.all', 'Todos') },
+            { id: 'artist', label: t('search.chip.artists', 'Artistas') },
+            { id: 'event', label: t('search.chip.events', 'Eventos') },
+            { id: 'post', label: t('search.chip.news', 'Notícias') },
+            { id: 'opportunity', label: t('search.chip.opportunities', 'Oportunidades') },
+            { id: 'project', label: t('search.chip.projects', 'Projectos') },
           ].map((chip) => (
             <button
               key={chip.id}
@@ -174,18 +194,26 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 
         {/* Results Area */}
         <div className="ka-cmd-results">
-          {loading && <div className="ka-cmd-loading">A procurar no repertório…</div>}
+          {loading && (
+            <div className="ka-cmd-loading">{t('search.searching', 'A procurar no repertório…')}</div>
+          )}
 
           {!loading && query && filteredResults.length === 0 && (
             <div className="ka-cmd-empty">
-              <p>Nenhum resultado encontrado para &quot;{query}&quot;</p>
-              <small>Tente pesquisar por nome do artista, estilo musical ou cidade.</small>
+              <p>
+                {t('search.noResults', 'Nenhum resultado encontrado para')} &quot;{query}&quot;
+              </p>
+              <small>
+                {t('search.noResultsHelp', 'Tente pesquisar por nome do artista, estilo musical ou cidade.')}
+              </small>
             </div>
           )}
 
           {!query && (
             <div className="ka-cmd-initial-hints">
-              <span className="ka-cmd-hint-title">Sugestões rápidas</span>
+              <span className="ka-cmd-hint-title">
+                {t('search.quickSuggestions', 'Sugestões rápidas')}
+              </span>
               <div className="ka-cmd-hint-list">
                 <button
                   type="button"
@@ -204,16 +232,16 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                 <button
                   type="button"
                   className="ka-cmd-hint-btn"
-                  onClick={() => setQuery('Oficina')}
+                  onClick={() => setQuery(language === 'en' ? 'Workshop' : 'Oficina')}
                 >
-                  Oficina
+                  {language === 'en' ? 'Workshop' : 'Oficina'}
                 </button>
                 <button
                   type="button"
                   className="ka-cmd-hint-btn"
-                  onClick={() => setQuery('Concerto')}
+                  onClick={() => setQuery(language === 'en' ? 'Concert' : 'Concerto')}
                 >
-                  Concerto
+                  {language === 'en' ? 'Concert' : 'Concerto'}
                 </button>
               </div>
             </div>
@@ -243,7 +271,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                       <div className="ka-cmd-item-top">
                         <span className="ka-cmd-item-title">{item.title}</span>
                         <span className={`ka-cmd-badge ka-badge-${item.type}`}>
-                          {item.typeLabel}
+                          {getTypeLabel(item.type, item.typeLabel)}
                         </span>
                       </div>
                       <span className="ka-cmd-item-subtitle">{item.subtitle}</span>
@@ -260,16 +288,18 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
         <div className="ka-cmd-footer">
           <div className="ka-cmd-shortcuts">
             <span>
-              <kbd>↑</kbd> <kbd>↓</kbd> navegar
+              <kbd>↑</kbd> <kbd>↓</kbd> {t('search.navHelper', 'navegar')}
             </span>
             <span>
-              <kbd>↵</kbd> selecionar
+              <kbd>↵</kbd> {t('search.selectHelper', 'selecionar')}
             </span>
             <span>
-              <kbd>esc</kbd> fechar
+              <kbd>esc</kbd> {t('search.closeHelper', 'fechar')}
             </span>
           </div>
-          <span className="ka-cmd-brand-tag">KAYALAMI · Pesquisa Rápida</span>
+          <span className="ka-cmd-brand-tag">
+            {t('search.quickSearch', 'KAYALAMI · Pesquisa Rápida')}
+          </span>
         </div>
       </div>
     </div>
