@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 const viewports = [
-  { name: 'Mobile (375x667)', width: 375, height: 667 },
-  { name: 'Mobile (390x844)', width: 390, height: 844 },
+  { name: 'Mobile Compact (375x667)', width: 375, height: 667 },
+  { name: 'Mobile Standard (390x844)', width: 390, height: 844 },
   { name: 'Tablet (768x1024)', width: 768, height: 1024 },
   { name: 'Desktop (1280x800)', width: 1280, height: 800 },
 ];
@@ -14,46 +14,68 @@ test.describe('Responsiveness and UI verification across viewports', () => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
       });
 
-      test('Homepage renders without horizontal overflow and header adapts', async ({ page }) => {
+      test('Top header bar is fully responsive without clipping or overflow', async ({ page }) => {
         await page.goto('/');
         await page.waitForLoadState('domcontentloaded');
 
-        // Check for horizontal overflow
+        // Check for horizontal overflow across whole page
         const overflow = await page.evaluate(() => {
           return document.documentElement.scrollWidth > window.innerWidth + 2;
         });
         expect(overflow, `Horizontal overflow detected on ${vp.name}`).toBe(false);
 
-        // Header responsiveness
-        if (vp.width <= 768) {
-          // Mobile: menu button should be visible
-          const menuBtn = page.locator('.mobile-menu-button');
-          await expect(menuBtn).toBeVisible();
+        // Header inner container width
+        const headerInner = page.locator('.header-inner');
+        await expect(headerInner).toBeVisible();
 
-          // Clicking menu opens drawer
-          await menuBtn.click();
-          const mobileNav = page.locator('#mobile-navigation');
-          await expect(mobileNav).toBeVisible();
+        // Logo visibility and fit
+        const brand = page.locator('.brand img');
+        await expect(brand).toBeVisible();
+        const brandBox = await brand.boundingBox();
+        expect(brandBox?.width).toBeLessThanOrEqual(vp.width * 0.7);
 
-          // Close menu
-          await menuBtn.click();
-        } else {
-          // Desktop: desktop nav should be visible
-          const desktopNav = page.locator('.desktop-nav');
-          await expect(desktopNav).toBeVisible();
-        }
-
-        // Search trigger button should be present
-        const searchBtn = page.locator('button[aria-label*="Pesquisar"]').first();
+        // Top Search Button
+        const searchBtn = page.locator('.header-search-btn');
         await expect(searchBtn).toBeVisible();
+
+        if (vp.width >= 1081) {
+          // Desktop: full labels
+          await expect(page.locator('.header-search-text')).toBeVisible();
+          await expect(page.locator('.header-search-kbd')).toBeVisible();
+          await expect(page.locator('.header-login-btn')).toBeVisible();
+          await expect(page.locator('.desktop-nav')).toBeVisible();
+          await expect(page.locator('.mobile-menu-btn')).toBeHidden();
+        } else if (vp.width >= 761) {
+          // Tablet: compact search icon button, menu button visible
+          await expect(page.locator('.mobile-menu-btn')).toBeVisible();
+          await expect(page.locator('.desktop-nav')).toBeHidden();
+          await expect(page.locator('.header-search-text')).toBeHidden();
+        } else {
+          // Mobile (<=760px): login button hidden in header bar to give breathing room
+          await expect(page.locator('.header-login-btn')).toBeHidden();
+          await expect(page.locator('.mobile-menu-btn')).toBeVisible();
+
+          // Open mobile drawer
+          await page.locator('.mobile-menu-btn').click();
+          const drawer = page.locator('.mobile-nav-drawer');
+          await expect(drawer).toBeVisible();
+
+          // Check search banner and language row are inside drawer
+          await expect(page.locator('.mobile-search-banner')).toBeVisible();
+          await expect(page.locator('.mobile-lang-row')).toBeVisible();
+          await expect(page.locator('.mobile-drawer-footer .button-primary')).toBeVisible();
+
+          // Close drawer
+          await page.locator('.mobile-menu-btn').click();
+        }
       });
 
       test('Command Palette opens, fits screen, and closes', async ({ page }) => {
         await page.goto('/');
         await page.waitForLoadState('domcontentloaded');
 
-        // Click search button
-        const searchBtn = page.locator('button[aria-label*="Pesquisar"]').first();
+        // Click search button in header
+        const searchBtn = page.locator('.header-search-btn');
         await searchBtn.click();
 
         // Command palette modal should be visible
