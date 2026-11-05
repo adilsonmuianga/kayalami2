@@ -13,7 +13,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (error || !asset) return NextResponse.json({ error: 'Ficheiro não encontrado.' }, { status: 404, headers });
   if (asset.is_public && asset.bucket === 'media-public') return NextResponse.redirect(supabase.storage.from(asset.bucket).getPublicUrl(asset.path).data.publicUrl, { headers });
   const identity = await getIdentity();
-  if (!identity || (identity.isStaff && identity.aal !== 'aal2')) return NextResponse.json({ error: 'Acesso reservado.' }, { status: 403, headers });
+  if (!identity) return NextResponse.json({ error: 'Acesso reservado.' }, { status: 403, headers });
   // Storage policies check ownership and media permissions again.
   const signed = await supabase.storage.from(asset.bucket).createSignedUrl(asset.path, 60);
   if (signed.error || !signed.data?.signedUrl) return NextResponse.json({ error: 'Ficheiro não encontrado.' }, { status: 404, headers });

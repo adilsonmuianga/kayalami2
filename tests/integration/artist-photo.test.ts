@@ -43,10 +43,11 @@ describe('stable photo URLs and access', () => {
     expect((await GET(new Request('https://kayalami.vercel.app'), context)).status).toBe(403);
     expect(mocks.signed).not.toHaveBeenCalled();
   });
-  it('requires MFA for staff private previews', async () => {
+  it('allows staff private previews without requiring MFA', async () => {
     mocks.identity.mockResolvedValue({ isStaff: true, aal: 'aal1' });
-    expect((await GET(new Request('https://kayalami.vercel.app'), context)).status).toBe(403);
-    expect(mocks.signed).not.toHaveBeenCalled();
+    mocks.signed.mockResolvedValue({ data: { signedUrl: 'https://storage.example.invalid/signed' }, error: null });
+    const response = await GET(new Request('https://kayalami.vercel.app'), context);
+    expect(response.headers.get('location')).toBe('https://storage.example.invalid/signed');
   });
   it('lets visitors read an already public photo without signing it', async () => {
     mocks.asset.mockResolvedValue({ data: { bucket: 'media-public', path: 'photo.webp', is_public: true }, error: null });

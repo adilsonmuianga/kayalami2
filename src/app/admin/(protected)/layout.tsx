@@ -13,6 +13,5 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   const identity = await getIdentity();
   if (!identity) redirect('/admin/login');
   if (!identity.isStaff) redirect('/admin/login?error=acesso-reservado');
-  if (identity.aal !== 'aal2') redirect('/auth/mfa?next=/admin');
   return <AdminShell email={identity.user.email ?? 'Conta da equipa'} roles={identity.roles}>{children}</AdminShell>;
 }

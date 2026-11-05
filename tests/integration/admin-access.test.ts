@@ -6,7 +6,7 @@ vi.mock('@/lib/env', () => ({ isSupabaseConfigured: true }));
 
 import { apiIdentity } from '@/server/api';
 
-describe('Administrative access requires staff permissions and MFA', () => {
+describe('Administrative access requires staff permissions', () => {
   beforeEach(() => getIdentity.mockReset());
 
   it('rejects unauthenticated requests', async () => {
@@ -14,18 +14,19 @@ describe('Administrative access requires staff permissions and MFA', () => {
     await expect(apiIdentity()).rejects.toMatchObject({ status: 401 });
   });
 
-  it('rejects artist accounts even with MFA', async () => {
-    getIdentity.mockResolvedValue({ isStaff: false, roles: [], aal: 'aal2' });
+  it('rejects artist accounts', async () => {
+    getIdentity.mockResolvedValue({ isStaff: false, roles: [], aal: 'aal1' });
     await expect(apiIdentity()).rejects.toMatchObject({ status: 403 });
   });
 
-  it.each([false, true])('requires a second factor for staff reads and writes (write=%s)', async write => {
-    getIdentity.mockResolvedValue({ isStaff: true, roles: ['super_admin'], aal: 'aal1' });
-    await expect(apiIdentity('admin.read', write)).rejects.toMatchObject({ status: 403 });
+  it.each([false, true])('allows staff reads and writes with email and password without MFA (write=%s)', async write => {
+    const identity = { isStaff: true, roles: ['super_admin'], aal: 'aal1' };
+    getIdentity.mockResolvedValue(identity);
+    await expect(apiIdentity('admin.read', write)).resolves.toBe(identity);
   });
 
   it('allows verified staff only within their permissions', async () => {
-    const identity = { isStaff: true, roles: ['editor'], aal: 'aal2' };
+    const identity = { isStaff: true, roles: ['editor'], aal: 'aal1' };
     getIdentity.mockResolvedValue(identity);
     await expect(apiIdentity('content.edit', true)).resolves.toBe(identity);
     await expect(apiIdentity('users.manage', true)).rejects.toMatchObject({ status: 403 });

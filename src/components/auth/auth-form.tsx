@@ -41,7 +41,7 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
           const { data, error: roleError } = await supabase.rpc("get_my_roles");
           const allowed = !roleError && Array.isArray(data) && data.some((row: { role?: string }) => ["super_admin", "admin", "editor", "publisher", "media_manager", "viewer"].includes(row.role ?? ""));
           if (!allowed) { await supabase.auth.signOut(); setError("Esta conta não tem acesso à administração. Use a entrada de artista."); return; }
-          router.push(`/auth/mfa?next=${encodeURIComponent(destination)}`);
+          router.push(destination);
         } else router.push(destination);
         router.refresh();
       } else if (mode === "register") {
