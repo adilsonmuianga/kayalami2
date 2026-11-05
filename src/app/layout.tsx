@@ -15,5 +15,5 @@ export const metadata: Metadata = {
   icons: { icon: '/images/kayalami-symbol.png', apple: '/images/kayalami-symbol.png' },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pt-MZ"><body className={`${body.variable} ${display.variable}`}>{children}</body></html>;
+  return <html lang="pt-MZ" data-scroll-behavior="smooth"><body className={`${body.variable} ${display.variable}`}>{children}</body></html>;
 }
