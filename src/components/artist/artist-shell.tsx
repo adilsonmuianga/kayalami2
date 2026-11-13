@@ -90,11 +90,6 @@ export function ArtistShell({
         </nav>
 
         <div className="ka-sidebar-bottom">
-          {isStaff && (
-            <Link href="/admin">
-              Administração <ArrowUpRight size={16} />
-            </Link>
-          )}
           <Link href="/">
             Visitar o website <ArrowUpRight size={16} />
           </Link>
