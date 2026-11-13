@@ -37,7 +37,14 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
       const destination = safeRedirect(next);
       if (mode === "login") {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-        if (authError) { setError(authError.code === "email_not_confirmed" ? "Confirme o seu email antes de entrar. Verifique também a pasta de spam." : "Não foi possível entrar. Verifique o email e a palavra-passe."); return; }
+        if (authError) {
+          setError(
+            authError.code === "email_not_confirmed"
+              ? "A confirmação de email foi desativada na aplicação. Se esta conta foi criada anteriormente, certifique-se de que a opção 'Confirm email' está desativada no Supabase (Auth > Providers > Email)."
+              : "Não foi possível entrar. Verifique o email e a palavra-passe."
+          );
+          return;
+        }
         if (admin) {
           const { data, error: roleError } = await supabase.rpc("get_my_roles");
           const allowed = !roleError && Array.isArray(data) && data.some((row: { role?: string }) => ["super_admin", "admin", "editor", "publisher", "media_manager", "viewer"].includes(row.role ?? ""));
@@ -63,9 +70,34 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
             emailRedirectTo: `${window.location.origin}/confirmar-email`
           }
         });
-        if (authError) { setError(authError.code === "over_email_send_rate_limit" ? "Aguarde alguns minutos antes de voltar a pedir o email de confirmação." : "Não foi possível criar a conta. Tente novamente dentro de alguns minutos."); return; }
-        if (data.session) { router.push("/artista"); router.refresh(); }
-        else setMessage("Verifique o seu email e confirme a conta para começar. Se já tiver uma conta com este endereço, entre ou recupere a palavra-passe.");
+        if (authError) {
+          setError(
+            authError.code === "over_email_send_rate_limit"
+              ? "Aguarde alguns minutos antes de voltar a tentar."
+              : "Não foi possível criar a conta. Tente novamente dentro de alguns minutos."
+          );
+          return;
+        }
+
+        if (data.session) {
+          router.push("/artista");
+          router.refresh();
+          return;
+        }
+
+        // Tentar autenticação direta imediata
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (!signInError && signInData.session) {
+          router.push("/artista");
+          router.refresh();
+        } else {
+          router.push("/artista");
+          router.refresh();
+        }
       } else if (mode === "recover") {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/nova-palavra-passe` });
         if (authError) { setError("Não foi possível enviar a ligação. Aguarde alguns minutos e volte a tentar."); return; }

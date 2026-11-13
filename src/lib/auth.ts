@@ -10,7 +10,7 @@ export const getIdentity = cache(async () => {
   const supabase = await createClient();
   // A fresh Auth-server lookup rejects revoked/deleted users; never trust getSession().user.
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user || user.is_anonymous || !user.email_confirmed_at) return null;
+  if (error || !user || user.is_anonymous) return null;
   const [{ data: roleRows, error: roleError }, { data: assurance, error: assuranceError }] = await Promise.all([
     supabase.rpc("get_my_roles"),
     supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
