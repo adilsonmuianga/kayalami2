@@ -263,13 +263,13 @@ export function CompleteProfileForm({
       <section className="ka-form-card" style={{ marginBottom: 24 }}>
         <span className="ka-eyebrow">TIPO DE MEMBRO</span>
         <h2>Modalidade de Inscrição</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
           <label
             style={{
               display: "flex",
-              alignItems: "flex-start",
+              alignItems: "center",
               gap: 12,
-              padding: 16,
+              padding: "12px 16px",
               borderRadius: 8,
               border: `2px solid ${memberType === "writer" ? "#075941" : "#dfe6d5"}`,
               background: memberType === "writer" ? "#f4f8f2" : "#fff",
@@ -282,14 +282,26 @@ export function CompleteProfileForm({
               checked={memberType === "writer"}
               onChange={() => setMemberType("writer")}
               disabled={busy}
-              style={{ marginTop: 3 }}
+              style={{
+                width: 18,
+                height: 18,
+                minWidth: 18,
+                minHeight: 18,
+                maxWidth: 18,
+                maxHeight: 18,
+                margin: 0,
+                padding: 0,
+                flexShrink: 0,
+                accentColor: "#075941",
+                cursor: "pointer",
+              }}
             />
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: 14 }}>
                 <Music size={16} color="#075941" /> Autor / Compositor
               </div>
-              <small style={{ color: "#63716b", fontSize: 11, display: "block", marginTop: 4 }}>
-                Writer / Composer — Para letristas, compositores, cantores, instrumentistas e beatmakers.
+              <small style={{ color: "#63716b", fontSize: 11, display: "block", marginTop: 2 }}>
+                Writer / Composer — Letristas, compositores, cantores e beatmakers.
               </small>
             </div>
           </label>
@@ -297,9 +309,9 @@ export function CompleteProfileForm({
           <label
             style={{
               display: "flex",
-              alignItems: "flex-start",
+              alignItems: "center",
               gap: 12,
-              padding: 16,
+              padding: "12px 16px",
               borderRadius: 8,
               border: `2px solid ${memberType === "publisher" ? "#075941" : "#dfe6d5"}`,
               background: memberType === "publisher" ? "#f4f8f2" : "#fff",
@@ -312,14 +324,26 @@ export function CompleteProfileForm({
               checked={memberType === "publisher"}
               onChange={() => setMemberType("publisher")}
               disabled={busy}
-              style={{ marginTop: 3 }}
+              style={{
+                width: 18,
+                height: 18,
+                minWidth: 18,
+                minHeight: 18,
+                maxWidth: 18,
+                maxHeight: 18,
+                margin: 0,
+                padding: 0,
+                flexShrink: 0,
+                accentColor: "#075941",
+                cursor: "pointer",
+              }}
             />
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: 14 }}>
                 <Landmark size={16} color="#075941" /> Editor / Produtor
               </div>
-              <small style={{ color: "#63716b", fontSize: 11, display: "block", marginTop: 4 }}>
-                Publisher / Label — Para editoras musicais, produtoras fonográficas e proprietários de masters.
+              <small style={{ color: "#63716b", fontSize: 11, display: "block", marginTop: 2 }}>
+                Publisher / Label — Editoras musicais, produtoras fonográficas e labels.
               </small>
             </div>
           </label>
@@ -334,7 +358,7 @@ export function CompleteProfileForm({
         <div style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr", gap: 16 }}>
           <label className="ka-field">
             Título *
-            <select value={title} onChange={(e) => setTitle(e.target.value)} disabled={busy}>
+            <select value={title} onChange={(e) => setTitle(e.target.value)} disabled={busy} style={{ height: 38, minHeight: 38, fontSize: 13, padding: "6px 10px" }}>
               <option value="Sr.">Sr. (Mr)</option>
               <option value="Sra.">Sra. (Mrs/Ms)</option>
               <option value="Dr.">Dr.</option>
@@ -434,7 +458,7 @@ export function CompleteProfileForm({
         <div style={{ display: "grid", gridTemplateColumns: "140px 1fr 1fr 1fr", gap: 16, marginTop: 16 }}>
           <label className="ka-field">
             Documento *
-            <select value={idType} onChange={(e) => setIdType(e.target.value as any)} disabled={busy}>
+            <select value={idType} onChange={(e) => setIdType(e.target.value as any)} disabled={busy} style={{ height: 38, minHeight: 38, fontSize: 13, padding: "6px 10px" }}>
               <option value="bi">BI (B.I.)</option>
               <option value="passaporte">Passaporte</option>
               <option value="dire">DIRE</option>
@@ -514,7 +538,7 @@ export function CompleteProfileForm({
 
           <label className="ka-field">
             Província *
-            <select value={province} onChange={(e) => setProvince(e.target.value)} disabled={busy}>
+            <select value={province} onChange={(e) => setProvince(e.target.value)} disabled={busy} style={{ height: 38, minHeight: 38, fontSize: 13, padding: "6px 10px" }}>
               {PROVINCES_MZ.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -542,9 +566,11 @@ export function CompleteProfileForm({
         <span className="ka-eyebrow">02 / CATEGORIA PROFISSIONAL & DIREITOS</span>
         <h2>Atribuição e Titularidade Musical</h2>
 
-        <div className="ka-field">
-          <span>Categorias Profissionais em que atua (Selecione todas as que se aplicam) *</span>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
+        <div style={{ marginBottom: 18 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: "#26382e", display: "block", marginBottom: 10 }}>
+            Categorias Profissionais em que atua (Selecione todas as que se aplicam) *
+          </span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10 }}>
             {PROFESSIONAL_CATEGORIES.map((cat) => {
               const active = professionalCategories.includes(cat.id);
               return (
@@ -554,12 +580,15 @@ export function CompleteProfileForm({
                     display: "flex",
                     alignItems: "center",
                     gap: 10,
-                    padding: "10px 12px",
+                    padding: "9px 12px",
+                    minHeight: 40,
                     borderRadius: 6,
-                    border: `1px solid ${active ? "#075941" : "#dce2d6"}`,
-                    background: active ? "#eef5ea" : "#fff",
+                    border: `1.5px solid ${active ? "#075941" : "#dfe5d8"}`,
+                    background: active ? "#f2f7ef" : "#fff",
                     cursor: "pointer",
-                    fontSize: 12,
+                    fontSize: 13,
+                    boxSizing: "border-box",
+                    transition: "border-color 0.15s, background-color 0.15s",
                   }}
                 >
                   <input
@@ -567,21 +596,35 @@ export function CompleteProfileForm({
                     checked={active}
                     onChange={() => toggleCategory(cat.id)}
                     disabled={busy}
+                    style={{
+                      width: 18,
+                      height: 18,
+                      minWidth: 18,
+                      minHeight: 18,
+                      maxWidth: 18,
+                      maxHeight: 18,
+                      margin: 0,
+                      padding: 0,
+                      flexShrink: 0,
+                      accentColor: "#075941",
+                      cursor: "pointer",
+                    }}
                   />
-                  <strong>{cat.label}</strong>
+                  <span style={{ fontWeight: 600, color: active ? "#075941" : "#23372b" }}>{cat.label}</span>
                 </label>
               );
             })}
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 20 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 16, marginTop: 18 }}>
           <label className="ka-field">
             Categoria de Titular de Direitos *
             <select
               value={rightsCategory}
               onChange={(e) => setRightsCategory(e.target.value)}
               disabled={busy}
+              style={{ height: 38, minHeight: 38, fontSize: 13, padding: "6px 10px" }}
             >
               {RIGHTS_CATEGORIES.map((rc) => (
                 <option key={rc.id} value={rc.id}>
@@ -597,6 +640,7 @@ export function CompleteProfileForm({
               value={territory}
               onChange={(e) => setTerritory(e.target.value as any)}
               disabled={busy}
+              style={{ height: 38, minHeight: 38, fontSize: 13, padding: "6px 10px" }}
             >
               <option value="mundial">Mundial (Todos os países — Recomendado)</option>
               <option value="mocambique">Apenas Moçambique</option>
@@ -611,6 +655,19 @@ export function CompleteProfileForm({
               checked={otherSocietyEnrolled}
               onChange={(e) => setOtherSocietyEnrolled(e.target.checked)}
               disabled={busy}
+              style={{
+                width: 18,
+                height: 18,
+                minWidth: 18,
+                minHeight: 18,
+                maxWidth: 18,
+                maxHeight: 18,
+                margin: 0,
+                padding: 0,
+                flexShrink: 0,
+                accentColor: "#075941",
+                cursor: "pointer",
+              }}
             />
             <span>Já está inscrito(a) noutra sociedade de gestão de direitos colectivos (ex: SOMAS, SAMRO, SPA, etc.)?</span>
           </label>
@@ -653,7 +710,7 @@ export function CompleteProfileForm({
 
         <label className="ka-field">
           Instituição Bancária em Moçambique *
-          <select value={bankName} onChange={(e) => setBankName(e.target.value)} disabled={busy}>
+          <select value={bankName} onChange={(e) => setBankName(e.target.value)} disabled={busy} style={{ height: 38, minHeight: 38, fontSize: 13, padding: "6px 10px" }}>
             {MOZAMBIQUE_BANKS.map((b) => (
               <option key={b} value={b}>
                 {b}
@@ -806,7 +863,7 @@ export function CompleteProfileForm({
             onChange={(e) => setTermsAccepted(e.target.checked)}
             required
             disabled={busy}
-            style={{ marginTop: 3, width: 18, height: 18, accentColor: "#075941" }}
+            style={{ marginTop: 3, width: 18, height: 18, minWidth: 18, minHeight: 18, maxWidth: 18, maxHeight: 18, flexShrink: 0, accentColor: "#075941", cursor: "pointer" }}
           />
           <span>
             <strong>Li, compreendo e aceito os termos da Declaração de Admissão e Representação de Direitos.</strong>{" "}

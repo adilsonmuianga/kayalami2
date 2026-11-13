@@ -53,4 +53,41 @@ test.describe('Musical Artist Membership Onboarding (SAMRO / CAPASSO flow)', () 
     await expect(page.getByText(/IDENTIFICAÇÃO DO MEMBRO/i)).toBeVisible();
     await expect(page.getByText(/DADOS BANCÁRIOS PARA ROYALTIES/i)).toBeVisible();
   });
+
+  test('Portal layout has independent sidebar and main content scrolling and properly sized inputs', async ({ page }) => {
+    await page.goto('/entrar');
+    await page.locator('input[name="email"]').fill('benjamin@artista.com');
+    await page.locator('input[name="password"]').fill('Kayalami2026!');
+    await page.getByRole('button', { name: 'Entrar no meu espaço' }).click();
+
+    await page.waitForURL('**/artista**', { timeout: 25000 });
+
+    // Verify independent scroll CSS on portal, sidebar, and main
+    const portalOverflow = await page.locator('.ka-portal').evaluate((el) => window.getComputedStyle(el).overflowY);
+    expect(portalOverflow).toBe('hidden');
+
+    const sidebarOverflow = await page.locator('.ka-portal-sidebar').evaluate((el) => window.getComputedStyle(el).overflowY);
+    expect(sidebarOverflow).toBe('auto');
+
+    const mainOverflow = await page.locator('.ka-portal-main').evaluate((el) => window.getComputedStyle(el).overflowY);
+    expect(mainOverflow).toBe('auto');
+
+    // Go to complete profile form and verify checkbox sizing
+    await page.goto('/artista/completar-perfil');
+    await page.waitForLoadState('domcontentloaded');
+
+    const checkboxSize = await page.locator('input[type="checkbox"]').first().evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { width: Math.round(rect.width), height: Math.round(rect.height) };
+    });
+    expect(checkboxSize.width).toBeLessThanOrEqual(24);
+    expect(checkboxSize.height).toBeLessThanOrEqual(24);
+
+    const radioSize = await page.locator('input[type="radio"]').first().evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { width: Math.round(rect.width), height: Math.round(rect.height) };
+    });
+    expect(radioSize.width).toBeLessThanOrEqual(24);
+    expect(radioSize.height).toBeLessThanOrEqual(24);
+  });
 });

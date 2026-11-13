@@ -10,7 +10,6 @@ import {
   FileText,
   Grid2X2,
   House,
-  Lock,
   LogOut,
   Mail,
   Music,
@@ -27,15 +26,6 @@ interface ArtistShellProps {
   memberType?: "writer" | "publisher";
 }
 
-const baseLinks = [
-  { href: "/artista/completar-perfil", label: "Ficha de Inscrição", icon: ClipboardCheck },
-  { href: "/artista", label: "O meu espaço", icon: House },
-  { href: "/artista/perfil", label: "Perfil artístico", icon: CircleUserRound },
-  { href: "/artista/portfolio", label: "O meu portefólio", icon: Grid2X2 },
-  { href: "/artista/pedidos", label: "Propostas e Mensagens", icon: Mail },
-  { href: "/artista/declaracoes", label: "Extratos & Certificados", icon: FileText },
-];
-
 export function ArtistShell({
   children,
   name,
@@ -48,10 +38,23 @@ export function ArtistShell({
   const router = useRouter();
 
   useEffect(() => {
-    if (!isComplete && pathname !== "/artista/completar-perfil") {
-      router.replace("/artista/completar-perfil");
+    if (!isComplete && pathname !== "/artista" && pathname !== "/artista/completar-perfil") {
+      router.replace("/artista");
     }
   }, [isComplete, pathname, router]);
+
+  const navLinks = isComplete
+    ? [
+        { href: "/artista", label: "O meu espaço", icon: House },
+        { href: "/artista/perfil", label: "Perfil artístico", icon: CircleUserRound },
+        { href: "/artista/portfolio", label: "O meu portefólio", icon: Grid2X2 },
+        { href: "/artista/pedidos", label: "Propostas e Mensagens", icon: Mail },
+        { href: "/artista/declaracoes", label: "Extratos & Certificados", icon: FileText },
+        { href: "/artista/completar-perfil", label: "Ficha de Inscrição", icon: ClipboardCheck },
+      ]
+    : [
+        { href: "/artista", label: "Ficha de Inscrição", icon: ClipboardCheck },
+      ];
 
   return (
     <div className="ka-portal">
@@ -69,46 +72,16 @@ export function ArtistShell({
         </div>
 
         <nav aria-label="Menu do artista">
-          {baseLinks.map(({ href, label, icon: Icon }) => {
-            const isLocked = !isComplete && href !== "/artista/completar-perfil";
-            if (isLocked) {
-              return (
-                <span
-                  key={href}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "14px 12px",
-                    color: "#9ca897",
-                    cursor: "not-allowed",
-                    borderRadius: "5px",
-                    fontSize: "12px",
-                    fontWeight: 500,
-                  }}
-                  title="Bloqueado até submissão da Ficha de Inscrição"
-                >
-                  <span style={{ display: "flex", alignItems: "center", gap: 11 }}>
-                    <Icon size={19} opacity={0.6} />
-                    {label}
-                  </span>
-                  <Lock size={14} opacity={0.7} />
-                </span>
-              );
-            }
-
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={pathname === href ? "page" : undefined}
-                style={href === "/artista/completar-perfil" && !isComplete ? { background: "#e8f2e5", color: "#075941", fontWeight: 700 } : undefined}
-              >
-                <Icon size={19} />
-                {label}
-              </Link>
-            );
-          })}
+          {navLinks.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+            >
+              <Icon size={19} />
+              {label}
+            </Link>
+          ))}
         </nav>
 
         <div className="ka-sidebar-bottom">

@@ -3,7 +3,8 @@ import { ArrowRight, ArrowUpRight, Check, Circle, FileCheck2, ImagePlus, ShieldC
 import { ArtistNotifications } from "@/components/artist/notifications";
 import { reviewStateLabel } from "@/lib/artist-review";
 import { getIdentity } from "@/lib/auth";
-import { getMembershipData } from "@/lib/membership";
+import { CompleteProfileForm } from "@/components/artist/complete-profile-form";
+import { getMembershipData, isMembershipComplete, type MemberType } from "@/lib/membership";
 
 const statuses: Record<string, string> = { draft: "Em rascunho", pending_review: "Em revisão", published: "Publicado", scheduled: "Publicação agendada", unpublished: "Não publicado", archived: "Arquivado", disabled: "Desactivado", trashed: "Na lixeira" };
 export default async function ArtistDashboard() {
@@ -11,10 +12,30 @@ export default async function ArtistDashboard() {
   if (!identity) return null;
   const { data: artist, error } = await identity.supabase.from("artists").select("id,name,slug,biography,specialty,location,status,public_consent,image_url,is_active").eq("owner_id", identity.user.id).maybeSingle();
   if (error) return <div className="ka-portal-error" role="alert">Não foi possível carregar o seu espaço. Actualize a página e tente novamente.</div>;
+
+  const metadata = identity.user.user_metadata || {};
+  const membership = getMembershipData(metadata);
+  const isComplete = isMembershipComplete(metadata) || Boolean(artist && ["published", "draft", "pending_review"].includes(artist.status));
+
+  // If the artist hasn't completed or submitted their registration form, they only see the registration form on their dashboard
+  if (!isComplete) {
+    const fullName = (metadata.full_name as string) || (artist?.name as string) || "";
+    const memberType = (metadata.member_type as MemberType) || membership?.member_type || "writer";
+    return (
+      <div className="ka-portal-complete-wrapper">
+        <CompleteProfileForm
+          initialData={membership}
+          defaultFullName={fullName}
+          defaultEmail={identity.user.email ?? ""}
+          defaultMemberType={memberType}
+        />
+      </div>
+    );
+  }
+
   const [draft,notifications]=await Promise.all([identity.supabase.from('artist_profile_drafts').select('name,biography,state,review_comment').eq('owner_id',identity.user.id).maybeSingle(),identity.supabase.from('system_notifications').select('id,title,message,read_at,created_at').eq('user_id',identity.user.id).order('created_at',{ascending:false}).limit(10)]);
   if(draft.error||notifications.error)return <p role="alert">Não foi possível consultar o estado do perfil. Tenta novamente.</p>;
   const working=draft.data;
-  const membership = getMembershipData(identity.user.user_metadata);
   const { count } = artist ? await identity.supabase.from("artist_works").select("id", { count: "exact", head: true }).eq("artist_id", artist.id) : { count: 0 };
   const steps = [{ done: Boolean((working?.name??artist?.name) && (working?.biography??artist?.biography)), title: "Conta a tua história", text: "Nome artístico, biografia e área de expressão.", href: "/artista/perfil" }, { done: (count ?? 0) > 0, title: "Mostra o que crias", text: "Adiciona imagens e ligações às tuas obras.", href: "/artista/portfolio" }, { done: artist?.status === "pending_review" || artist?.status === "published", title: "Faz parte da montra", text: "Autoriza a publicação e submete para revisão.", href: "/artista/perfil" }];
   const completed = steps.filter((step) => step.done).length;

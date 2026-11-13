@@ -88,18 +88,18 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
     {message ? <div className="ka-notice ka-success" role="status"><Mail size={24}/><p>{message}</p><Link href="/entrar">Voltar à entrada <ArrowRight size={16}/></Link></div> : <form className="ka-form" onSubmit={submit} aria-busy={busy}>
       {mode === "register" && <>
         <label className="ka-field">
-          Nome civil completo
-          <input name="name" autoComplete="name" required maxLength={120} placeholder="Como no teu documento de identificação" disabled={busy}/>
+          Nome artístico / Nome completo
+          <input name="name" autoComplete="name" required maxLength={120} placeholder="Nome artístico ou civil como no documento" disabled={busy}/>
         </label>
         <div className="ka-field">
           <span>Tipo de membro / Inscrição musical</span>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "6px" }}>
-            <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", padding: "10px 12px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
-              <input type="radio" name="member_type" value="writer" defaultChecked disabled={busy} style={{ marginTop: "2px" }} />
+            <label style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
+              <input type="radio" name="member_type" value="writer" defaultChecked disabled={busy} style={{ width: "18px", height: "18px", minWidth: "18px", minHeight: "18px", maxWidth: "18px", maxHeight: "18px", flexShrink: 0, margin: 0, padding: 0, accentColor: "#075941" }} />
               <span><strong>Compositor / Autor</strong><br/><small style={{ color: "#63716b" }}>Writer / Composer</small></span>
             </label>
-            <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", padding: "10px 12px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
-              <input type="radio" name="member_type" value="publisher" disabled={busy} style={{ marginTop: "2px" }} />
+            <label style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
+              <input type="radio" name="member_type" value="publisher" disabled={busy} style={{ width: "18px", height: "18px", minWidth: "18px", minHeight: "18px", maxWidth: "18px", maxHeight: "18px", flexShrink: 0, margin: 0, padding: 0, accentColor: "#075941" }} />
               <span><strong>Editor / Produtor</strong><br/><small style={{ color: "#63716b" }}>Publisher / Label</small></span>
             </label>
           </div>
