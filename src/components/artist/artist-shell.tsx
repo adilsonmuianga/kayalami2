@@ -38,7 +38,12 @@ export function ArtistShell({
   const router = useRouter();
 
   useEffect(() => {
-    if (!isComplete && pathname !== "/artista" && pathname !== "/artista/completar-perfil") {
+    if (
+      !isComplete &&
+      pathname !== "/artista" &&
+      pathname !== "/artista/completar-perfil" &&
+      pathname !== "/artista/declaracoes"
+    ) {
       router.replace("/artista");
     }
   }, [isComplete, pathname, router]);

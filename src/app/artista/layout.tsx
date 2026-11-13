@@ -40,8 +40,8 @@ export default async function ArtistLayout({ children }: { children: React.React
     }
   }
 
-  // A profile is considered complete if the membership form was submitted/approved OR if they are an existing artist with established status
-  const isComplete = (membership?.status === "submitted" || membership?.status === "approved" || membership?.status === "under_review") || isMembershipComplete(metadata) || Boolean(artistRes.data && ["published", "draft", "pending_review"].includes(artistRes.data.status));
+  // O painel completo de artista só é desbloqueado após HOMOLOGAÇÃO / APROVAÇÃO oficial pelo administrador
+  const isApproved = membership?.status === "approved" || artistRes.data?.status === "published";
   const fullName = profileRes.data?.full_name || (metadata.full_name as string) || "Artista";
   const memberType = membership?.member_type || (metadata.member_type as "writer" | "publisher") || "writer";
 
@@ -50,7 +50,7 @@ export default async function ArtistLayout({ children }: { children: React.React
       name={fullName}
       email={identity.user.email ?? ""}
       isStaff={identity.isStaff}
-      isComplete={isComplete}
+      isComplete={isApproved}
       memberType={memberType}
     >
       {children}

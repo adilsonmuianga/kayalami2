@@ -31,30 +31,50 @@ export async function POST(request: NextRequest) {
     } catch { return apiError("Não foi possível ler o ficheiro. Volte a seleccioná-lo."); }
   }
   const file = form?.get("file");
-  if (!(file instanceof File) || !file.size || file.size > limit) return apiError("Seleccione uma imagem até 4 MB.", 413);
+  if (!(file instanceof File) || !file.size || file.size > limit) return apiError("Seleccione um ficheiro até 4 MB.", 413);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const detected = inspectImage(bytes);
   const extension = file.name.split(".").at(-1)?.toLowerCase();
-  if (!detected || detected.mime !== file.type || ![detected.extension, ...(detected.extension === "jpg" ? ["jpeg"] : [])].includes(extension ?? "")) return apiError("O ficheiro não é uma imagem JPEG, PNG ou WebP válida.");
-  let cleanImage: Buffer;
-  try {
-    // Decode, resize and re-encode to strip appended payloads, EXIF and unsafe metadata.
-    cleanImage = (await normalizeImage(bytes, detected.mime)).bytes;
-    if (cleanImage.length > limit) return apiError("A imagem processada ultrapassa 4 MB. Reduza as dimensões e volte a tentar.", 413);
-  } catch { return apiError("A imagem está danificada ou tem dimensões excessivas. Exporte uma nova imagem JPEG, PNG ou WebP."); }
+
+  const isPdf = bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+
+  let mimeType = "image/webp";
+  let uploadBytes: Uint8Array | Buffer;
+  let uploadPath: string;
+  let contentType: string;
+
+  if (isPdf && (extension === "pdf" || file.type === "application/pdf")) {
+    mimeType = "application/pdf";
+    contentType = "application/pdf";
+    uploadBytes = bytes;
+    uploadPath = `${identity.user.id}/${crypto.randomUUID()}.pdf`;
+  } else {
+    const detected = inspectImage(bytes);
+    if (!detected || detected.mime !== file.type || ![detected.extension, ...(detected.extension === "jpg" ? ["jpeg"] : [])].includes(extension ?? "")) {
+      return apiError("O ficheiro deve ser um documento PDF ou imagem JPEG, PNG ou WebP válida.");
+    }
+    try {
+      // Decode, resize and re-encode to strip appended payloads, EXIF and unsafe metadata.
+      uploadBytes = (await normalizeImage(bytes, detected.mime)).bytes;
+      if (uploadBytes.length > limit) return apiError("A imagem processada ultrapassa 4 MB. Reduza as dimensões e volte a tentar.", 413);
+    } catch {
+      return apiError("A imagem está danificada ou tem dimensões excessivas. Exporte uma nova imagem JPEG, PNG ou WebP.");
+    }
+    contentType = "image/webp";
+    uploadPath = `${identity.user.id}/${crypto.randomUUID()}.webp`;
+  }
+
   // A per-owner storage budget limits accidental abuse; native Auth limits protect authentication.
   const { count, error: countError } = await identity.supabase.from("media_assets").select("id", { count: "exact", head: true }).eq("owner_id", identity.user.id);
   if (countError) return apiError("Não foi possível verificar a biblioteca. Tente novamente.", 503);
   if ((count ?? 0) >= 100) return apiError("A sua biblioteca atingiu 100 ficheiros. Contacte a equipa para gerir o espaço.", 429);
-  if (form?.get("is_public") === "true" || form?.get("bucket") === "media-public") return apiError("A imagem precisa de revisão pela equipa antes de ser publicada.", 403);
+  if (form?.get("is_public") === "true" || form?.get("bucket") === "media-public") return apiError("O ficheiro precisa de revisão pela equipa antes de ser publicado.", 403);
   const bucket = "media-private";
-  const path = `${identity.user.id}/${crypto.randomUUID()}.webp`;
-  const { error: uploadError } = await identity.supabase.storage.from(bucket).upload(path, cleanImage, { contentType: "image/webp", upsert: false, cacheControl: "3600" });
-  if (uploadError) return apiError("Não foi possível carregar a imagem. Tente novamente.", 503);
-  const { data, error: assetError } = await identity.supabase.from("media_assets").insert({ owner_id: identity.user.id, bucket, path, original_name: file.name.slice(0, 240), mime_type: "image/webp", size_bytes: cleanImage.length, alt_text: String(form?.get("alt_text") ?? "").trim().slice(0, 500), credit: String(form?.get("credit") ?? "").trim().slice(0, 200), is_public: false }).select("id").single();
+  const { error: uploadError } = await identity.supabase.storage.from(bucket).upload(uploadPath, uploadBytes, { contentType, upsert: false, cacheControl: "3600" });
+  if (uploadError) return apiError("Não foi possível carregar o ficheiro. Tente novamente.", 503);
+  const { data, error: assetError } = await identity.supabase.from("media_assets").insert({ owner_id: identity.user.id, bucket, path: uploadPath, original_name: file.name.slice(0, 240), mime_type: mimeType, size_bytes: uploadBytes.length, alt_text: String(form?.get("alt_text") ?? "").trim().slice(0, 500), credit: String(form?.get("credit") ?? "").trim().slice(0, 200), is_public: false }).select("id").single();
   if (assetError || !data) {
-    await identity.supabase.storage.from(bucket).remove([path]);
+    await identity.supabase.storage.from(bucket).remove([uploadPath]);
     return apiError("O ficheiro não ficou registado. Volte a carregá-lo.", 503);
   }
-  return NextResponse.json({ id: data.id, url: mediaReference(data.id), message: "Imagem carregada em privado. A equipa fará a revisão antes de a publicar." }, { status: 201 });
+  return NextResponse.json({ id: data.id, url: mediaReference(data.id), filename: file.name, message: "Ficheiro carregado em privado com sucesso." }, { status: 201 });
 }

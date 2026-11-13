@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   User,
   UploadCloud,
-  AlertCircle
+  AlertCircle,
+  ExternalLink,
 } from "lucide-react";
 import {
   type ArtistMembershipData,
@@ -234,13 +235,38 @@ export function CompleteProfileForm({
         </p>
       </div>
 
-      {isSubmitted && (
+      {initialData?.status === "changes_requested" && (
+        <div
+          style={{
+            marginBottom: 28,
+            padding: "18px 22px",
+            background: "#fffaf0",
+            border: "1.5px solid #d99a14",
+            borderRadius: 8,
+            display: "flex",
+            gap: 14,
+            alignItems: "flex-start",
+          }}
+        >
+          <AlertCircle size={24} color="#b37c09" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <strong style={{ fontSize: 14, color: "#7a5300", display: "block", marginBottom: 6 }}>
+              A Direcção solicitou melhorias / alterações na sua Ficha de Inscrição:
+            </strong>
+            <p style={{ margin: 0, fontSize: 13, color: "#4f3702", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+              {initialData.review_notes || "Por favor, reveja as informações prestadas e os documentos de suporte antes de re-submeter."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {isSubmitted && initialData?.status !== "changes_requested" && (
         <div className="ka-notice ka-success" style={{ marginBottom: 28, display: "flex", alignItems: "center", gap: 12 }}>
           <ShieldCheck size={28} />
           <div>
             <strong>A sua inscrição foi recebida e está sob análise.</strong>
             <p style={{ margin: "4px 0 0", fontSize: 12 }}>
-              O seu painel de membro está activo. Pode actualizar qualquer informação abaixo se necessário.
+              A sua ficha oficial está registada no sistema. Pode actualizar qualquer informação abaixo se necessário.
             </p>
           </div>
         </div>
@@ -790,33 +816,25 @@ export function CompleteProfileForm({
         <span className="ka-eyebrow">04 / DOCUMENTOS DE SUPORTE</span>
         <h2>Comprovativos para Homologação</h2>
         <p style={{ fontSize: 12, color: "#63716b", marginTop: 0, marginBottom: 18 }}>
-          Envie cópia digital dos seus documentos de identificação ou insira uma ligação segura.
+          Carregue cópia digital dos seus documentos para homologação oficial. Ficheiros aceites: PDF ou imagem (JPEG, PNG, WebP) até 4 MB.
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-          <label className="ka-field">
-            Fotocópia de B.I. ou Passaporte (Frente e Verso)
-            <input
-              type="text"
-              value={idDocumentUrl}
-              onChange={(e) => setIdDocumentUrl(e.target.value)}
-              placeholder="Caminho do documento ou URL"
-              disabled={busy}
-            />
-            <small style={{ color: "#748574" }}>Ficheiro PDF ou imagem nítida do documento</small>
-          </label>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+          <DocumentUploadBox
+            label="Fotocópia de B.I. ou Passaporte (Frente e Verso) *"
+            description="Carregue o PDF ou fotografia legível do seu documento de identificação."
+            value={idDocumentUrl}
+            onChange={setIdDocumentUrl}
+            disabled={busy}
+          />
 
-          <label className="ka-field">
-            Comprovativo de Dados Bancários (NIB / IBAN)
-            <input
-              type="text"
-              value={bankProofUrl}
-              onChange={(e) => setBankProofUrl(e.target.value)}
-              placeholder="Caminho do extracto ou talão de NIB"
-              disabled={busy}
-            />
-            <small style={{ color: "#748574" }}>Declaração bancária ou talão emitido pelo banco</small>
-          </label>
+          <DocumentUploadBox
+            label="Comprovativo de Dados Bancários (NIB / IBAN) *"
+            description="Carregue a declaração bancária, extracto ou talão comprovativo emitido pelo banco."
+            value={bankProofUrl}
+            onChange={setBankProofUrl}
+            disabled={busy}
+          />
         </div>
       </section>
 
@@ -902,6 +920,183 @@ export function CompleteProfileForm({
           )}
         </button>
       </div>
+    </div>
+  );
+}
+
+function DocumentUploadBox({
+  label,
+  description,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  description: string;
+  value: string;
+  onChange: (url: string) => void;
+  disabled?: boolean;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError("");
+    setUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/artist/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setUploadError(data.error || "Não foi possível carregar o ficheiro.");
+        return;
+      }
+
+      onChange(data.url);
+    } catch {
+      setUploadError("Erro de ligação ao carregar o ficheiro. Tente novamente.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  }
+
+  return (
+    <div
+      style={{
+        border: value ? "1.5px solid #2d6323" : "1.5px dashed #bcc8b5",
+        background: value ? "#f2f7ef" : "#fafbf8",
+        borderRadius: 8,
+        padding: "16px 18px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+        <div>
+          <span style={{ fontSize: 13, fontWeight: 700, color: "#1b3327", display: "block" }}>{label}</span>
+          <small style={{ fontSize: 11, color: "#617367" }}>{description}</small>
+        </div>
+        {value ? (
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#2d6323",
+              background: "#e4efe0",
+              padding: "4px 8px",
+              borderRadius: 4,
+              flexShrink: 0,
+            }}
+          >
+            <CheckCircle2 size={13} /> Ficheiro Anexado
+          </span>
+        ) : null}
+      </div>
+
+      {uploadError && (
+        <span style={{ fontSize: 11, color: "#a92f29", fontWeight: 600 }}>{uploadError}</span>
+      )}
+
+      {value ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4, flexWrap: "wrap" }}>
+          <a
+            href={value}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="button button-sm button-outline"
+            style={{ fontSize: 11, minHeight: 32, padding: "4px 10px", display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <ExternalLink size={13} /> Ver Documento Carregado
+          </a>
+          <label
+            style={{
+              cursor: disabled || uploading ? "not-allowed" : "pointer",
+              fontSize: 11,
+              color: "#075941",
+              textDecoration: "underline",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            {uploading ? <LoaderCircle className="ka-spin" size={13} /> : <UploadCloud size={13} />}
+            <span>Substituir ficheiro</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              onChange={handleFile}
+              disabled={disabled || uploading}
+              style={{ display: "none" }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            disabled={disabled || uploading}
+            style={{
+              background: "none",
+              border: "none",
+              padding: 0,
+              fontSize: 11,
+              color: "#a92f29",
+              cursor: "pointer",
+              textDecoration: "underline",
+            }}
+          >
+            Remover
+          </button>
+        </div>
+      ) : (
+        <label
+          style={{
+            marginTop: 6,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            padding: "8px 14px",
+            background: "#075941",
+            color: "#fff",
+            borderRadius: 6,
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: disabled || uploading ? "not-allowed" : "pointer",
+            width: "fit-content",
+          }}
+        >
+          {uploading ? (
+            <>
+              <LoaderCircle className="ka-spin" size={15} /> A carregar...
+            </>
+          ) : (
+            <>
+              <UploadCloud size={15} /> Seleccionar Ficheiro (PDF ou Imagem)
+            </>
+          )}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            onChange={handleFile}
+            disabled={disabled || uploading}
+            style={{ display: "none" }}
+          />
+        </label>
+      )}
     </div>
   );
 }

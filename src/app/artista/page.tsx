@@ -4,7 +4,8 @@ import { ArtistNotifications } from "@/components/artist/notifications";
 import { reviewStateLabel } from "@/lib/artist-review";
 import { getIdentity } from "@/lib/auth";
 import { CompleteProfileForm } from "@/components/artist/complete-profile-form";
-import { getMembershipData, isMembershipComplete, type MemberType } from "@/lib/membership";
+import { PendingMembershipView } from "@/components/artist/pending-membership-view";
+import { getMembershipData, type MemberType } from "@/lib/membership";
 
 const statuses: Record<string, string> = { draft: "Em rascunho", pending_review: "Em revisão", published: "Publicado", scheduled: "Publicação agendada", unpublished: "Não publicado", archived: "Arquivado", disabled: "Desactivado", trashed: "Na lixeira" };
 export default async function ArtistDashboard() {
@@ -34,21 +35,33 @@ export default async function ArtistDashboard() {
     }
   }
 
-  const isComplete = (membership?.status === "submitted" || membership?.status === "approved" || membership?.status === "under_review") || isMembershipComplete(metadata) || Boolean(artist && ["published", "draft", "pending_review"].includes(artist.status));
+  const isApproved = membership?.status === "approved" || artist?.status === "published";
 
-  // If the artist hasn't completed or submitted their registration form, they only see the registration form on their dashboard
-  if (!isComplete) {
+  // Antes da homologação / aprovação oficial pelo administrador, o artista só vê a ficha ou o ecrã de análise
+  if (!isApproved) {
     const fullName = (metadata.full_name as string) || (artist?.name as string) || "";
     const memberType = (metadata.member_type as MemberType) || membership?.member_type || "writer";
+
+    if (!membership || membership.status === "incomplete") {
+      return (
+        <div className="ka-portal-complete-wrapper">
+          <CompleteProfileForm
+            initialData={membership}
+            defaultFullName={fullName}
+            defaultEmail={identity.user.email ?? ""}
+            defaultMemberType={memberType}
+          />
+        </div>
+      );
+    }
+
     return (
-      <div className="ka-portal-complete-wrapper">
-        <CompleteProfileForm
-          initialData={membership}
-          defaultFullName={fullName}
-          defaultEmail={identity.user.email ?? ""}
-          defaultMemberType={memberType}
-        />
-      </div>
+      <PendingMembershipView
+        membership={membership}
+        artistName={artist?.name || fullName}
+        email={identity.user.email ?? ""}
+        artistId={artist?.id || identity.user.id}
+      />
     );
   }
 
