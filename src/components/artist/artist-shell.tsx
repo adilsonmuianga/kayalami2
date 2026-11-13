@@ -7,12 +7,15 @@ import {
   ArrowUpRight,
   CircleUserRound,
   ClipboardCheck,
+  Disc,
   FileText,
   Grid2X2,
   House,
   LogOut,
   Mail,
+  Mic2,
   Music,
+  Wallet,
 } from "lucide-react";
 import { NotificationCenter } from "@/components/notifications/notification-center";
 import "./artist.css";
@@ -51,6 +54,9 @@ export function ArtistShell({
   const navLinks = isComplete
     ? [
         { href: "/artista", label: "O meu espaço", icon: House },
+        { href: "/artista/obras", label: "Registo de Obras", icon: Disc },
+        { href: "/artista/concertos", label: "Concertos & Setlists", icon: Mic2 },
+        { href: "/artista/royalties", label: "Direitos & Royalties", icon: Wallet },
         { href: "/artista/perfil", label: "Perfil artístico", icon: CircleUserRound },
         { href: "/artista/portfolio", label: "O meu portefólio", icon: Grid2X2 },
         { href: "/artista/pedidos", label: "Propostas e Mensagens", icon: Mail },

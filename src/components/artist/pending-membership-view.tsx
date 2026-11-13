@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Clock,
   ShieldCheck,
@@ -33,11 +34,81 @@ export function PendingMembershipView({
   email,
   artistId,
 }: PendingMembershipViewProps) {
+  const router = useRouter();
   const [showPdfModal, setShowPdfModal] = useState(false);
-  const isChangesRequested = membership.status === "changes_requested";
+  const [liveMembership, setLiveMembership] = useState(membership);
+  const [justApproved, setJustApproved] = useState(false);
+
+  useEffect(() => {
+    setLiveMembership(membership);
+  }, [membership]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function poll() {
+      if (!active || document.visibilityState === "hidden") return;
+      try {
+        const res = await fetch("/api/artist/membership", {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.membership) {
+          if (data.membership.status === "approved" && liveMembership.status !== "approved") {
+            setJustApproved(true);
+            router.refresh();
+          } else if (
+            data.membership.status !== liveMembership.status ||
+            data.membership.review_notes !== liveMembership.review_notes
+          ) {
+            setLiveMembership(data.membership);
+            router.refresh();
+          }
+        }
+      } catch {
+        // Non-blocking
+      }
+    }
+
+    const interval = setInterval(poll, 2000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [liveMembership, router]);
+
+  const isChangesRequested = liveMembership.status === "changes_requested";
 
   return (
     <div style={{ maxWidth: 880, margin: "0 auto", paddingBottom: 40 }}>
+      {justApproved && (
+        <div
+          style={{
+            marginBottom: 28,
+            padding: "20px 24px",
+            background: "#e8f5ec",
+            border: "1.5px solid #208751",
+            borderRadius: 10,
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            boxShadow: "0 6px 18px rgba(7, 89, 65, 0.15)",
+          }}
+        >
+          <ShieldCheck size={32} color="#075941" />
+          <div>
+            <h2 style={{ fontSize: 18, color: "#075941", margin: "0 0 4px" }}>
+              Parabéns! A sua Filiação foi Homologada e Aprovada!
+            </h2>
+            <p style={{ margin: 0, fontSize: 13, color: "#17382b" }}>
+              A actualizar o seu painel completo em tempo real…
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Changes Requested Banner */}
       {isChangesRequested && (
         <div
@@ -83,7 +154,7 @@ export function PendingMembershipView({
                   border: "1px solid #ebd49f",
                 }}
               >
-                {membership.review_notes || "Por favor, reveja as informações prestadas e os documentos de suporte."}
+                {liveMembership.review_notes || "Por favor, reveja as informações prestadas e os documentos de suporte."}
               </p>
               <Link
                 href="/artista/completar-perfil"
@@ -156,7 +227,7 @@ export function PendingMembershipView({
         </div>
 
         <h1 style={{ fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 600, color: "#142c22", margin: "0 0 10px" }}>
-          Olá, {membership.first_name || artistName}
+          Olá, {liveMembership.first_name || artistName}
         </h1>
         <p style={{ fontSize: 14, color: "#58695d", lineHeight: 1.6, margin: 0, maxWidth: 680 }}>
           {isChangesRequested
@@ -207,49 +278,49 @@ export function PendingMembershipView({
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>Nome Civil Completo</span>
             <strong style={{ fontSize: 13, color: "#17382b" }}>
-              {membership.title} {membership.first_name} {membership.middle_name} {membership.last_name}
+              {liveMembership.title} {liveMembership.first_name} {liveMembership.middle_name} {liveMembership.last_name}
             </strong>
           </div>
 
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>Nome Artístico / Pseudónimo</span>
-            <strong style={{ fontSize: 13, color: "#075941" }}>{membership.stage_name || "—"}</strong>
+            <strong style={{ fontSize: 13, color: "#075941" }}>{liveMembership.stage_name || "—"}</strong>
           </div>
 
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>NUIT (Contribuinte)</span>
-            <strong style={{ fontSize: 13, color: "#17382b", fontFamily: "monospace" }}>{membership.nuit || "—"}</strong>
+            <strong style={{ fontSize: 13, color: "#17382b", fontFamily: "monospace" }}>{liveMembership.nuit || "—"}</strong>
           </div>
 
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>Documento de Identificação</span>
             <strong style={{ fontSize: 13, color: "#17382b" }}>
-              {membership.id_type?.toUpperCase()} nº {membership.id_number || "—"}
+              {liveMembership.id_type?.toUpperCase()} nº {liveMembership.id_number || "—"}
             </strong>
           </div>
 
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>Modalidade de Membro</span>
             <strong style={{ fontSize: 13, color: "#17382b" }}>
-              {membership.member_type === "publisher" ? "Editor / Produtor (Publisher)" : "Compositor / Autor (Writer)"}
+              {liveMembership.member_type === "publisher" ? "Editor / Produtor (Publisher)" : "Compositor / Autor (Writer)"}
             </strong>
           </div>
 
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>Território de Representação</span>
             <strong style={{ fontSize: 13, color: "#17382b" }}>
-              {membership.territory === "mocambique" ? "Moçambique" : "Mundial (Todos os países)"}
+              {liveMembership.territory === "mocambique" ? "Moçambique" : "Mundial (Todos os países)"}
             </strong>
           </div>
 
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>Banco para Royalties</span>
-            <strong style={{ fontSize: 13, color: "#17382b" }}>{membership.bank_name || "—"}</strong>
+            <strong style={{ fontSize: 13, color: "#17382b" }}>{liveMembership.bank_name || "—"}</strong>
           </div>
 
           <div style={{ background: "#f8faf5", padding: "12px 14px", borderRadius: 6, border: "1px solid #e7ede2" }}>
             <span style={{ fontSize: 11, color: "#697b6f", display: "block", marginBottom: 3 }}>NIB / Conta</span>
-            <strong style={{ fontSize: 13, color: "#17382b", fontFamily: "monospace" }}>{membership.nib || membership.account_number || "—"}</strong>
+            <strong style={{ fontSize: 13, color: "#17382b", fontFamily: "monospace" }}>{liveMembership.nib || liveMembership.account_number || "—"}</strong>
           </div>
         </div>
 
@@ -262,13 +333,13 @@ export function PendingMembershipView({
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#f8faf5", borderRadius: 6, border: "1px solid #e7ede2" }}>
               <div>
                 <span style={{ fontSize: 12, fontWeight: 600, color: "#22392c", display: "block" }}>Fotocópia de B.I. / Passaporte</span>
-                <small style={{ fontSize: 11, color: membership.id_document_url ? "#2d6323" : "#a92f29" }}>
-                  {membership.id_document_url ? "✓ Ficheiro anexado" : "✗ Pendente"}
+                <small style={{ fontSize: 11, color: liveMembership.id_document_url ? "#2d6323" : "#a92f29" }}>
+                  {liveMembership.id_document_url ? "✓ Ficheiro anexado" : "✗ Pendente"}
                 </small>
               </div>
-              {membership.id_document_url && (
+              {liveMembership.id_document_url && (
                 <a
-                  href={membership.id_document_url}
+                  href={liveMembership.id_document_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="button button-sm button-outline"
@@ -282,13 +353,13 @@ export function PendingMembershipView({
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#f8faf5", borderRadius: 6, border: "1px solid #e7ede2" }}>
               <div>
                 <span style={{ fontSize: 12, fontWeight: 600, color: "#22392c", display: "block" }}>Comprovativo Bancário (NIB)</span>
-                <small style={{ fontSize: 11, color: membership.bank_proof_url ? "#2d6323" : "#a92f29" }}>
-                  {membership.bank_proof_url ? "✓ Ficheiro anexado" : "✗ Pendente"}
+                <small style={{ fontSize: 11, color: liveMembership.bank_proof_url ? "#2d6323" : "#a92f29" }}>
+                  {liveMembership.bank_proof_url ? "✓ Ficheiro anexado" : "✗ Pendente"}
                 </small>
               </div>
-              {membership.bank_proof_url && (
+              {liveMembership.bank_proof_url && (
                 <a
-                  href={membership.bank_proof_url}
+                  href={liveMembership.bank_proof_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="button button-sm button-outline"

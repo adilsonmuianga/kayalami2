@@ -1,0 +1,679 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import {
+  Music,
+  Plus,
+  ShieldCheck,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  FileText,
+  Printer,
+  ExternalLink,
+  Edit,
+  Trash2,
+  Disc,
+  Headphones,
+  Search,
+  Filter,
+  RefreshCw,
+  Share2,
+} from "lucide-react";
+import type { MusicalWorkMetadata } from "@/lib/musical-works";
+import { WorkRegistrationModal } from "./work-registration-modal";
+import { OfficialWorkCertificate } from "./official-work-certificate";
+
+interface MusicalWorksManagerProps {
+  initialWorks: MusicalWorkMetadata[];
+  artistName: string;
+}
+
+export function MusicalWorksManager({
+  initialWorks,
+  artistName,
+}: MusicalWorksManagerProps) {
+  const [works, setWorks] = useState<MusicalWorkMetadata[]>(initialWorks);
+  const [loading, setLoading] = useState(false);
+  const [filter, setFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingWork, setEditingWork] = useState<MusicalWorkMetadata | null>(null);
+  const [certificateWork, setCertificateWork] = useState<MusicalWorkMetadata | null>(null);
+  const [viewingLyricsWork, setViewingLyricsWork] = useState<MusicalWorkMetadata | null>(null);
+
+  async function fetchWorks() {
+    try {
+      setLoading(true);
+      const res = await fetch("/api/artist/musical-works", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.works)) {
+        setWorks(data.works);
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Real-time synchronization interval
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (document.visibilityState !== "hidden") {
+        fetchWorks();
+      }
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const filteredWorks = works.filter((w) => {
+    if (filter !== "all" && w.status !== filter) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      const matchTitle = w.title.toLowerCase().includes(q);
+      const matchGenre = (w.genre || "").toLowerCase().includes(q);
+      const matchCode = (w.registration_code || "").toLowerCase().includes(q);
+      return matchTitle || matchGenre || matchCode;
+    }
+    return true;
+  });
+
+  const registeredCount = works.filter((w) => w.status === "registered").length;
+  const underReviewCount = works.filter((w) => w.status === "submitted" || w.status === "under_review").length;
+  const changesCount = works.filter((w) => w.status === "changes_requested").length;
+
+  return (
+    <div>
+      {/* Top Header */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 16,
+          marginBottom: 24,
+        }}
+      >
+        <div>
+          <span className="ka-eyebrow">DIREITOS DE AUTOR & REPERTÓRIO MUSICAL</span>
+          <h1 style={{ fontSize: 28, margin: "6px 0 4px", color: "#075941" }}>
+            Registo Oficial de Obras Musicais
+          </h1>
+          <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
+            Catálogo oficial e declaração de titularidade (SOMAS / SAMRO / CAPASSO). As obras registadas são elegíveis para cobrança de execução pública e distribuição de royalties.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setEditingWork(null);
+            setIsModalOpen(true);
+          }}
+          className="button button-primary"
+          style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+        >
+          <Plus size={18} /> Declarar Nova Obra Musical
+        </button>
+      </div>
+
+      {/* Metrics Row */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: 16,
+          marginBottom: 24,
+        }}
+      >
+        <div
+          style={{
+            background: "#fff",
+            padding: "16px 20px",
+            borderRadius: 8,
+            border: "1px solid #dfe6d8",
+          }}
+        >
+          <span style={{ fontSize: 11, color: "#6e7e73", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+            Obras no Catálogo
+          </span>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#075941", marginTop: 4 }}>
+            {works.length}
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: "#eaf5ec",
+            padding: "16px 20px",
+            borderRadius: 8,
+            border: "1px solid #bfe2ca",
+          }}
+        >
+          <span style={{ fontSize: 11, color: "#19663b", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+            Homologadas & Registadas
+          </span>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#115730", marginTop: 4 }}>
+            {registeredCount}
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: "#fbf6e8",
+            padding: "16px 20px",
+            borderRadius: 8,
+            border: "1px solid #ecdca9",
+          }}
+        >
+          <span style={{ fontSize: 11, color: "#7a5c10", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+            Em Análise Técnica
+          </span>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#7a5c10", marginTop: 4 }}>
+            {underReviewCount}
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: "#fcf2f2",
+            padding: "16px 20px",
+            borderRadius: 8,
+            border: "1px solid #f6cfcf",
+          }}
+        >
+          <span style={{ fontSize: 11, color: "#8b241e", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+            Alterações Solicitadas
+          </span>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#8b241e", marginTop: 4 }}>
+            {changesCount}
+          </div>
+        </div>
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 12,
+          background: "#fff",
+          padding: "12px 18px",
+          borderRadius: 8,
+          border: "1px solid #dfe6d8",
+          marginBottom: 20,
+        }}
+      >
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {[
+            { id: "all", label: "Todas as Obras" },
+            { id: "registered", label: "Homologadas (Oficiais)" },
+            { id: "submitted", label: "Em Análise" },
+            { id: "changes_requested", label: "Comentadas" },
+            { id: "draft", label: "Rascunhos" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              style={{
+                padding: "6px 14px",
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 600,
+                border: "none",
+                cursor: "pointer",
+                background: filter === tab.id ? "#075941" : "#f0f4ee",
+                color: filter === tab.id ? "#fff" : "#283b30",
+                transition: "all 0.15s ease",
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              background: "#f7faf5",
+              border: "1px solid #d8e2d4",
+              borderRadius: 6,
+              padding: "6px 12px",
+              minWidth: 220,
+            }}
+          >
+            <Search size={15} color="#6d7d72" />
+            <input
+              type="text"
+              placeholder="Pesquisar por título, gênero..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{
+                border: "none",
+                background: "transparent",
+                fontSize: 12,
+                outline: "none",
+                width: "100%",
+                padding: 0,
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchWorks}
+            disabled={loading}
+            title="Actualizar em tempo real"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 34,
+              height: 34,
+              borderRadius: 6,
+              border: "1px solid #d8e2d4",
+              background: "#fff",
+              cursor: "pointer",
+            }}
+          >
+            <RefreshCw size={14} className={loading ? "ka-spin" : ""} />
+          </button>
+        </div>
+      </div>
+
+      {/* Works Catalog List */}
+      {filteredWorks.length === 0 ? (
+        <div
+          style={{
+            background: "#fff",
+            borderRadius: 8,
+            border: "1px solid #dfe6d8",
+            padding: "48px 24px",
+            textAlign: "center",
+          }}
+        >
+          <Disc size={42} color="#075941" style={{ margin: "0 auto 14px", opacity: 0.6 }} />
+          <h3 style={{ fontSize: 18, color: "#1d2e24", margin: "0 0 6px" }}>
+            Nenhuma obra encontrada
+          </h3>
+          <p style={{ margin: "0 auto 20px", maxWidth: 440, fontSize: 13, color: "#6e7e73" }}>
+            Registe as suas composições musicais e proteja as suas criações com certificados oficiais reconhecidos pela SOMAS e associações de direitos de autor internacionais.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingWork(null);
+              setIsModalOpen(true);
+            }}
+            className="button button-primary button-sm"
+          >
+            <Plus size={16} /> Registar Primeira Obra Musical
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {filteredWorks.map((work) => {
+            const isRegistered = work.status === "registered";
+            const isChanges = work.status === "changes_requested";
+            const isDraft = work.status === "draft";
+
+            return (
+              <div
+                key={work.id}
+                style={{
+                  background: "#fff",
+                  borderRadius: 10,
+                  border: `1.5px solid ${
+                    isRegistered ? "#c3e2cb" : isChanges ? "#f6cfcf" : "#dfe6d8"
+                  }`,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+                  padding: "20px 24px",
+                  transition: "transform 0.15s ease",
+                }}
+              >
+                {/* Header Row */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: 12,
+                    marginBottom: 12,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+                      <h3 style={{ fontSize: 19, margin: 0, color: "#075941", fontWeight: 700 }}>
+                        {work.title}
+                      </h3>
+                      {work.alternative_title && (
+                        <span style={{ fontSize: 12, color: "#687a6e", fontStyle: "italic" }}>
+                          ({work.alternative_title})
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "#55675c" }}>
+                      <span><strong>Gênero:</strong> {work.genre}</span>
+                      <span>•</span>
+                      <span><strong>Duração:</strong> {work.duration || "03:30"}</span>
+                      <span>•</span>
+                      <span><strong>Ano:</strong> {work.creation_year}</span>
+                      {work.registration_code && (
+                        <>
+                          <span>•</span>
+                          <span
+                            style={{
+                              fontFamily: "monospace",
+                              fontWeight: 700,
+                              background: "#eaf5ec",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              color: "#075941",
+                            }}
+                          >
+                            {work.registration_code}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Status Badge */}
+                  <div>
+                    {isRegistered && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "5px 12px",
+                          borderRadius: 20,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: "#e8f5ec",
+                          color: "#187a43",
+                          border: "1px solid #bfe2ca",
+                        }}
+                      >
+                        <ShieldCheck size={14} /> Homologada · Oficial SOMAS
+                      </span>
+                    )}
+
+                    {!isRegistered && !isChanges && !isDraft && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "5px 12px",
+                          borderRadius: 20,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          background: "#fbf6e8",
+                          color: "#83610e",
+                          border: "1px solid #ebdca7",
+                        }}
+                      >
+                        <Clock size={14} /> Em Análise Técnica
+                      </span>
+                    )}
+
+                    {isChanges && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "5px 12px",
+                          borderRadius: 20,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: "#fdf2f2",
+                          color: "#a92f29",
+                          border: "1px solid #f6cfcf",
+                        }}
+                      >
+                        <AlertCircle size={14} /> Revisão Necessária
+                      </span>
+                    )}
+
+                    {isDraft && (
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "5px 12px",
+                          borderRadius: 20,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          background: "#f3f5f1",
+                          color: "#6b7c70",
+                          border: "1px solid #e2e8df",
+                        }}
+                      >
+                        Rascunho
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Changes Requested Banner */}
+                {isChanges && work.review_notes && (
+                  <div
+                    style={{
+                      background: "#fff9f9",
+                      border: "1px solid #f5caca",
+                      borderRadius: 6,
+                      padding: "10px 14px",
+                      marginBottom: 14,
+                      fontSize: 12,
+                      color: "#8d231d",
+                    }}
+                  >
+                    <strong>Parecer Técnico da Associação:</strong> {work.review_notes}
+                  </div>
+                )}
+
+                {/* Split Sheet Preview */}
+                <div style={{ marginBottom: 14 }}>
+                  <span style={{ fontSize: 11, color: "#6b7c70", textTransform: "uppercase", letterSpacing: "0.06em", display: "block", marginBottom: 6 }}>
+                    Partilha de Direitos (Split Sheet)
+                  </span>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {work.splits.map((s, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "4px 10px",
+                          borderRadius: 6,
+                          background: "#f7faf5",
+                          border: "1px solid #dfe5d8",
+                          fontSize: 11,
+                        }}
+                      >
+                        <strong>{s.name}</strong>
+                        <span style={{ color: "#697b6f" }}>
+                          ({s.role === "author" ? "Letra" : s.role === "composer" ? "Música" : s.role}):
+                        </span>
+                        <span style={{ fontWeight: 700, color: "#075941" }}>{s.share_percentage}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bottom Actions Row */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    borderTop: "1px solid #edf2e8",
+                    paddingTop: 12,
+                    marginTop: 6,
+                  }}
+                >
+                  <div style={{ display: "flex", gap: 10 }}>
+                    {isRegistered && (
+                      <button
+                        type="button"
+                        onClick={() => setCertificateWork(work)}
+                        className="button button-sm button-secondary"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                      >
+                        <ShieldCheck size={14} /> Certificado Oficial (PDF)
+                      </button>
+                    )}
+
+                    {work.lyrics_text && (
+                      <button
+                        type="button"
+                        onClick={() => setViewingLyricsWork(work)}
+                        className="button button-sm button-outline"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                      >
+                        <FileText size={14} /> Ver Letra
+                      </button>
+                    )}
+
+                    {work.audio_url && (
+                      <a
+                        href={work.audio_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="button button-sm button-outline"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                      >
+                        <Headphones size={14} /> Ouvir Demo <ExternalLink size={12} />
+                      </a>
+                    )}
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingWork(work);
+                        setIsModalOpen(true);
+                      }}
+                      className="button button-sm button-outline"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                    >
+                      <Edit size={14} /> Editar / Corrigir
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Registration / Edit Modal */}
+      {isModalOpen && (
+        <WorkRegistrationModal
+          initialWork={editingWork}
+          defaultArtistName={artistName}
+          onClose={() => {
+            setIsModalOpen(false);
+            setEditingWork(null);
+          }}
+          onSuccess={() => {
+            setIsModalOpen(false);
+            setEditingWork(null);
+            fetchWorks();
+          }}
+        />
+      )}
+
+      {/* Official Certificate Viewer Modal */}
+      {certificateWork && (
+        <OfficialWorkCertificate
+          work={certificateWork}
+          artistName={artistName}
+          onClose={() => setCertificateWork(null)}
+        />
+      )}
+
+      {/* Lyrics Viewer Modal */}
+      {viewingLyricsWork && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.75)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: 10,
+              width: "100%",
+              maxWidth: 600,
+              maxHeight: "80vh",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 20px",
+                background: "#075941",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, color: "#fff" }}>
+                Letra Oficial: {viewingLyricsWork.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setViewingLyricsWork(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer" }}
+              >
+                ✕
+              </button>
+            </div>
+            <div
+              style={{
+                padding: "24px",
+                overflowY: "auto",
+                whiteSpace: "pre-wrap",
+                fontFamily: "var(--font-body), Georgia, serif",
+                fontSize: 14,
+                lineHeight: 1.8,
+                color: "#1d2e24",
+              }}
+            >
+              {viewingLyricsWork.lyrics_text}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

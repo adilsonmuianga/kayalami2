@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   const rejected = rejectCrossOrigin(request); if (rejected) return rejected;
   const identity = await artistIdentity(); if (!identity) return apiError("Entre com uma conta de artista para continuar.", 401);
   const limit = 4 * 1024 * 1024;
-  if (Number(request.headers.get("content-length")) > limit + 65536) return apiError("A imagem deve ter até 4 MB.", 413);
+  if (Number(request.headers.get("content-length")) > limit + 65536) return apiError("O ficheiro deve ter até 4 MB.", 413);
   // Bound streamed bodies too: Content-Length alone is not a trustworthy size limit.
   let form: FormData | null = null;
   if (request.body) {
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
         const { done, value } = await reader.read();
         if (done) break;
         total += value.byteLength;
-        if (total > limit + 65536) { await reader.cancel(); return apiError("A imagem deve ter até 4 MB.", 413); }
+        if (total > limit + 65536) { await reader.cancel(); return apiError("O ficheiro deve ter até 4 MB.", 413); }
         chunks.push(value);
       }
       const body = new Uint8Array(total);

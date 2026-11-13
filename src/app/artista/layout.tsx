@@ -5,6 +5,7 @@ import { ArtistShell } from "@/components/artist/artist-shell";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 import { isMembershipComplete, getMembershipData } from "@/lib/membership";
+import { ArtistRealtimeSync } from "@/components/artist/artist-realtime-sync";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Portal do artista | KAYALAMI", robots: { index: false, follow: false } };
@@ -53,6 +54,11 @@ export default async function ArtistLayout({ children }: { children: React.React
       isComplete={isApproved}
       memberType={memberType}
     >
+      <ArtistRealtimeSync
+        userId={identity.user.id}
+        artistId={artistRes.data?.id}
+        initialStatus={membership?.status}
+      />
       {children}
     </ArtistShell>
   );

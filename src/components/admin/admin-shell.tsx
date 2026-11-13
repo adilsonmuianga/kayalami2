@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowUpRight, Bell, ChevronRight, FileText, Globe, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
+import { ArrowUpRight, Bell, ChevronRight, Disc, FileText, Globe, LayoutDashboard, LogOut, Menu, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { adminModules } from './config';
 
@@ -13,11 +13,12 @@ export function AdminShell({ children, email, roles }: { children: React.ReactNo
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const current = adminModules.find((item) => pathname === `/admin/${item.slug}`);
-  const pageName = current?.title ?? ({ '/admin': 'Visão geral', '/admin/configuracoes': 'Configurações', '/admin/seo': 'SEO do website', '/admin/seguranca': 'Segurança', '/admin/revisoes-artistas':'Revisões dos artistas', '/admin/inscricoes': 'Inscrições de Membros' }[pathname] ?? 'Administração');
+  const pageName = current?.title ?? ({ '/admin': 'Visão geral', '/admin/configuracoes': 'Configurações', '/admin/seo': 'SEO do website', '/admin/seguranca': 'Segurança', '/admin/revisoes-artistas':'Revisões dos artistas', '/admin/inscricoes': 'Inscrições de Membros', '/admin/obras-musicais': 'Repertório & Obras Musicais' }[pathname] ?? 'Administração');
   const navigation = <>
     <Link href="/admin" className="adm-brand" onClick={() => setOpen(false)} aria-label="KAYALAMI — início da administração"><span><img src="/images/kayalami-logo-light.png" alt="KAYALAMI — Associação de Artistas de Moçambique" width={174} height={64} /><small>ESPAÇO DE GESTÃO</small></span></Link>
     <nav aria-label="Administração" className="adm-navigation">{roles.some(role=>['super_admin','admin','editor','publisher'].includes(role))&&<>
       <Link className={pathname==='/admin/inscricoes'?'adm-nav-link active':'adm-nav-link'} href="/admin/inscricoes" onClick={()=>setOpen(false)}><ShieldCheck size={18} aria-hidden="true"/>Inscrições de Membros</Link>
+      <Link className={pathname==='/admin/obras-musicais'?'adm-nav-link active':'adm-nav-link'} href="/admin/obras-musicais" onClick={()=>setOpen(false)}><Disc size={18} aria-hidden="true"/>Repertório & Obras</Link>
       <Link className={pathname==='/admin/revisoes-artistas'?'adm-nav-link active':'adm-nav-link'} href="/admin/revisoes-artistas" onClick={()=>setOpen(false)}><Users size={18} aria-hidden="true"/>Revisões dos artistas</Link>
     </>}
       <Link className={pathname === '/admin' ? 'adm-nav-link active' : 'adm-nav-link'} href="/admin" aria-current={pathname === '/admin' ? 'page' : undefined} onClick={() => setOpen(false)}><LayoutDashboard size={18} aria-hidden="true" />Visão geral</Link>

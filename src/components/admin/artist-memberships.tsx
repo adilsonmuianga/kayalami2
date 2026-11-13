@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { adminRequest } from './resource-manager';
 import { mayPublish } from './config';
+import { createClient } from '@/lib/supabase/client';
 import type { ArtistMembershipData } from '@/lib/membership';
 import { OfficialMembershipForm } from '@/components/artist/official-membership-form';
 
@@ -97,6 +98,39 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
 
     return () => controller.abort();
   }, [statusFilter, search, page, reload]);
+
+  // Real-time synchronization for admin memberships
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel('admin-memberships-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'artist_private_details' },
+        () => {
+          setReload((n) => n + 1);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'artists' },
+        () => {
+          setReload((n) => n + 1);
+        }
+      )
+      .subscribe();
+
+    const interval = setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        setReload((n) => n + 1);
+      }
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   return (
     <>

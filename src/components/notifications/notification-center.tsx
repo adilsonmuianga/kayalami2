@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Check, CheckCircle2, AlertCircle, Info, ExternalLink } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
 import './notifications.css';
 
 export interface NotificationItem {
@@ -48,8 +49,28 @@ export function NotificationCenter() {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
+    const supabase = createClient();
+    const channel = supabase
+      .channel('notifications-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'system_notifications' },
+        () => {
+          fetchNotifications();
+        }
+      )
+      .subscribe();
+
+    const interval = setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        fetchNotifications();
+      }
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   // Close when clicking outside
