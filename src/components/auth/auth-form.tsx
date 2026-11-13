@@ -27,7 +27,8 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
     const email = String(form.get("email") ?? "").trim().toLowerCase();
     const password = String(form.get("password") ?? "");
     const name = String(form.get("name") ?? "").trim();
-    const result = mode === "login" ? loginSchema.safeParse({ email, password }) : mode === "register" ? registrationSchema.safeParse({ name, email, password, accepted: form.get("accepted") === "on" }) : mode === "recover" ? z.email("Introduza um email válido.").safeParse(email) : passwordSchema.safeParse(password);
+    const memberType = String(form.get("member_type") ?? "writer");
+    const result = mode === "login" ? loginSchema.safeParse({ email, password }) : mode === "register" ? registrationSchema.safeParse({ name, email, password, member_type: memberType, accepted: form.get("accepted") === "on" }) : mode === "recover" ? z.email("Introduza um email válido.").safeParse(email) : passwordSchema.safeParse(password);
     if (!result.success) { setError(result.error.issues[0]?.message ?? "Verifique os campos."); return; }
     if ((mode === "register" || mode === "password") && password !== form.get("confirmation")) { setError("As palavras-passe não coincidem."); return; }
     setBusy(true);
@@ -45,7 +46,23 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
         } else router.push(destination);
         router.refresh();
       } else if (mode === "register") {
-        const { data, error: authError } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/confirmar-email` } });
+        const { data, error: authError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: name,
+              member_type: memberType,
+              membership: {
+                status: "incomplete",
+                member_type: memberType,
+                first_name: name.split(" ")[0] || "",
+                last_name: name.split(" ").slice(1).join(" ") || "",
+              }
+            },
+            emailRedirectTo: `${window.location.origin}/confirmar-email`
+          }
+        });
         if (authError) { setError(authError.code === "over_email_send_rate_limit" ? "Aguarde alguns minutos antes de voltar a pedir o email de confirmação." : "Não foi possível criar a conta. Tente novamente dentro de alguns minutos."); return; }
         if (data.session) { router.push("/artista"); router.refresh(); }
         else setMessage("Verifique o seu email e confirme a conta para começar. Se já tiver uma conta com este endereço, entre ou recupere a palavra-passe.");
@@ -69,7 +86,25 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
     {!isSupabaseConfigured && <div className="ka-notice" role="status"><strong>Estamos a preparar este espaço.</strong><p>A autenticação requer a configuração do projecto Supabase da KAYALAMI. A equipa pode consultar o guia de instalação para activar o acesso seguro.</p></div>}
     {mode === "login" && !admin && <div className="ka-auth-tabs"><span className="active">Entrar</span><Link href="/registar">Criar conta de artista</Link></div>}
     {message ? <div className="ka-notice ka-success" role="status"><Mail size={24}/><p>{message}</p><Link href="/entrar">Voltar à entrada <ArrowRight size={16}/></Link></div> : <form className="ka-form" onSubmit={submit} aria-busy={busy}>
-      {mode === "register" && <label className="ka-field">Nome artístico<input name="name" autoComplete="name" required maxLength={120} placeholder="Como te conhece o mundo?" disabled={busy}/></label>}
+      {mode === "register" && <>
+        <label className="ka-field">
+          Nome civil completo
+          <input name="name" autoComplete="name" required maxLength={120} placeholder="Como no teu documento de identificação" disabled={busy}/>
+        </label>
+        <div className="ka-field">
+          <span>Tipo de membro / Inscrição musical</span>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "6px" }}>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", padding: "10px 12px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
+              <input type="radio" name="member_type" value="writer" defaultChecked disabled={busy} style={{ marginTop: "2px" }} />
+              <span><strong>Compositor / Autor</strong><br/><small style={{ color: "#63716b" }}>Writer / Composer</small></span>
+            </label>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", padding: "10px 12px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
+              <input type="radio" name="member_type" value="publisher" disabled={busy} style={{ marginTop: "2px" }} />
+              <span><strong>Editor / Produtor</strong><br/><small style={{ color: "#63716b" }}>Publisher / Label</small></span>
+            </label>
+          </div>
+        </div>
+      </>}
       {mode !== "password" && <label className="ka-field">Endereço de email<div className="ka-input-icon"><Mail size={18}/><input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="o.teu.email@exemplo.com" disabled={busy}/></div></label>}
       {mode !== "recover" && <label className="ka-field"><span>{mode === "password" ? "Nova palavra-passe" : "Palavra-passe"}</span><div className="ka-input-icon"><LockKeyhole size={18}/><input name="password" type={visible ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? 1 : 12} maxLength={128} required placeholder={mode === "login" ? "A tua palavra-passe" : "Pelo menos 12 caracteres"} disabled={busy}/><button className="ka-show-password" type="button" aria-label={visible ? "Ocultar palavra-passe" : "Mostrar palavra-passe"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>}
       {(mode === "register" || mode === "password") && <label className="ka-field">Confirmar palavra-passe<input name="confirmation" type={visible ? "text" : "password"} autoComplete="new-password" required minLength={12} maxLength={128} disabled={busy}/></label>}

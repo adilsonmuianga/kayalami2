@@ -14,9 +14,10 @@ export function safeRedirect(value: string | null | undefined, fallback = "/arti
 export const passwordSchema = z.string().min(12, "Use pelo menos 12 caracteres.").max(128, "Use até 128 caracteres.");
 export const loginSchema = z.object({ email: z.email("Introduza um email válido."), password: z.string().min(1, "Introduza a palavra-passe.") });
 export const registrationSchema = z.object({
-  name: z.string().trim().min(2, "Introduza o seu nome artístico.").max(120),
+  name: z.string().trim().min(2, "Introduza o seu nome completo.").max(120),
   email: z.email("Introduza um email válido."),
   password: passwordSchema,
+  member_type: z.enum(["writer", "publisher"]).default("writer"),
   accepted: z.literal(true, { error: "Aceite a política de privacidade para continuar." }),
 });
 
