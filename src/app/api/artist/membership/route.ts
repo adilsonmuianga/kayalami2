@@ -14,7 +14,7 @@ export async function GET() {
     }
 
     const metadata = identity.user.user_metadata || {};
-    const membership = (metadata.membership as Partial<ArtistMembershipData>) || null;
+    let membership = (metadata.membership as Partial<ArtistMembershipData>) || null;
     const memberType = metadata.member_type || membership?.member_type || "writer";
 
     // Also get existing artist profile if any
@@ -23,6 +23,26 @@ export async function GET() {
       .select("id, name, specialty, location, status")
       .eq("owner_id", identity.user.id)
       .maybeSingle();
+
+    // Check artist_private_details to see if admin updated or approved the membership
+    if (artist?.id) {
+      const { data: privateDetails } = await identity.supabase
+        .from("artist_private_details")
+        .select("membership_notes")
+        .eq("artist_id", artist.id)
+        .maybeSingle();
+
+      if (privateDetails?.membership_notes) {
+        try {
+          const parsed = JSON.parse(privateDetails.membership_notes);
+          if (parsed && typeof parsed === "object") {
+            membership = parsed as Partial<ArtistMembershipData>;
+          }
+        } catch {
+          // Keep metadata membership
+        }
+      }
+    }
 
     return NextResponse.json({
       membership,
@@ -89,37 +109,62 @@ export async function POST(request: Request) {
 
     const { data: existingArtist } = await identity.supabase
       .from("artists")
-      .select("id, slug")
+      .select("id, slug, status")
       .eq("owner_id", identity.user.id)
       .maybeSingle();
 
+    let artistId = existingArtist?.id;
+
     if (!existingArtist) {
       const slug = artistSlug(stageName, identity.user.id);
-      await identity.supabase.from("artists").insert({
+      const { data: createdArtist } = await identity.supabase.from("artists").insert({
         owner_id: identity.user.id,
         name: stageName,
         slug,
         specialty: "Música",
         location,
-        status: "draft",
+        status: isDraft ? "draft" : "pending_review",
         biography: `Perfil de membro da KAYALAMI (${data.member_type === "publisher" ? "Editor / Produtor" : "Autor / Compositor"}).`,
         public_consent: false,
-      });
+      }).select("id").maybeSingle();
+      artistId = createdArtist?.id;
     } else {
       await identity.supabase.from("artists").update({
         name: stageName,
         specialty: "Música",
         location,
+        status: isDraft ? existingArtist.status : (existingArtist.status === "published" ? "published" : "pending_review"),
       }).eq("id", existingArtist.id);
+      artistId = existingArtist.id;
     }
 
-    // 3. If submitted, notify the artist in-app
-    if (!isDraft) {
-      await identity.supabase.from("system_notifications").insert({
-        user_id: identity.user.id,
-        title: "Inscrição de membro submetida com sucesso",
-        message: "A sua Ficha de Inscrição Oficial de Membro Musical foi recebida e está sob análise da KAYALAMI. O seu painel de membro está agora activo.",
+    // 3. Persist private membership record in artist_private_details
+    if (artistId) {
+      await identity.supabase.from("artist_private_details").upsert({
+        artist_id: artistId,
+        email: identity.user.email || "",
+        phone: data.phone,
+        consent_record: JSON.stringify({
+          terms_accepted: data.terms_accepted,
+          submitted_at: nowIso,
+          type: "Admissão e Mandato",
+        }),
+        membership_notes: JSON.stringify(membershipRecord),
+        updated_at: nowIso,
       });
+    }
+
+    // 4. If submitted, notify the artist in-app (non-blocking)
+    if (!isDraft) {
+      try {
+        await identity.supabase.from("system_notifications").insert({
+          user_id: identity.user.id,
+          title: "Inscrição de membro submetida com sucesso",
+          message: "A sua Ficha de Inscrição Oficial de Membro Musical foi recebida e está sob análise da KAYALAMI. O seu painel de membro está agora activo.",
+        });
+      } catch {
+        // Notification table trigger will handle notifications or skip if restricted
+      }
     }
 
     return NextResponse.json({

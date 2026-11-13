@@ -14,8 +14,27 @@ export default async function ArtistDashboard() {
   if (error) return <div className="ka-portal-error" role="alert">Não foi possível carregar o seu espaço. Actualize a página e tente novamente.</div>;
 
   const metadata = identity.user.user_metadata || {};
-  const membership = getMembershipData(metadata);
-  const isComplete = isMembershipComplete(metadata) || Boolean(artist && ["published", "draft", "pending_review"].includes(artist.status));
+  let membership = getMembershipData(metadata);
+
+  if (artist?.id) {
+    const { data: priv } = await identity.supabase
+      .from("artist_private_details")
+      .select("membership_notes")
+      .eq("artist_id", artist.id)
+      .maybeSingle();
+    if (priv?.membership_notes) {
+      try {
+        const parsed = JSON.parse(priv.membership_notes);
+        if (parsed && typeof parsed === "object") {
+          membership = parsed;
+        }
+      } catch {
+        // keep metadata membership
+      }
+    }
+  }
+
+  const isComplete = (membership?.status === "submitted" || membership?.status === "approved" || membership?.status === "under_review") || isMembershipComplete(metadata) || Boolean(artist && ["published", "draft", "pending_review"].includes(artist.status));
 
   // If the artist hasn't completed or submitted their registration form, they only see the registration form on their dashboard
   if (!isComplete) {

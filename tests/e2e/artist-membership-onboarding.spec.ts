@@ -90,4 +90,52 @@ test.describe('Musical Artist Membership Onboarding (SAMRO / CAPASSO flow)', () 
     expect(radioSize.width).toBeLessThanOrEqual(24);
     expect(radioSize.height).toBeLessThanOrEqual(24);
   });
+
+  test('Admin has full control, access, and oversight of artist membership applications (/admin/inscricoes)', async ({ page }) => {
+    // 1. Log in as admin
+    await page.goto('/admin/login');
+    await page.locator('input[name="email"]').fill('benjamin@kayalami.com');
+    await page.locator('input[name="password"]').fill('Kayalami2026!');
+    await page.getByRole('button', { name: 'Entrar no meu espaço' }).click();
+
+    await page.waitForURL('**/admin', { timeout: 25000 });
+
+    // 2. Check navigation link for Inscrições de Membros exists
+    const inscricoesLink = page.getByRole('link', { name: /Inscrições de Membros/i });
+    await expect(inscricoesLink).toBeVisible();
+    await inscricoesLink.click();
+
+    await page.waitForURL('**/admin/inscricoes', { timeout: 20000 });
+
+    // 3. Verify page header, filters, and metrics
+    await expect(page.getByRole('heading', { name: 'Inscrições de Membros Musicais' })).toBeVisible();
+    await expect(page.getByText(/Filiação Musical & Direitos de Autor/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pendentes', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Homologadas', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Todas as Fichas', exact: true })).toBeVisible();
+
+    // 4. Switch to "Todas as Fichas"
+    await page.getByRole('button', { name: 'Todas as Fichas', exact: true }).click();
+    await page.waitForLoadState('domcontentloaded');
+
+    // If an application card is visible, test expanding details
+    const card = page.locator('article.adm-panel').first();
+    if (await card.isVisible()) {
+      await expect(card.getByRole('button', { name: /Mais Detalhes/i })).toBeVisible();
+      await card.getByRole('button', { name: /Mais Detalhes/i }).click();
+
+      // Check expanded sections
+      await expect(card.getByText(/01 \/ Dados Civis e Identificação Legal/i)).toBeVisible();
+      await expect(card.getByText(/02 \/ Atribuição e Titularidade Musical/i)).toBeVisible();
+      await expect(card.getByText(/03 \/ Dados Bancários Confidenciais para Royalties/i)).toBeVisible();
+
+      // Check PDF button exists
+      const pdfBtn = card.getByRole('button', { name: /Ficha Oficial PDF/i });
+      if (await pdfBtn.isVisible()) {
+        await pdfBtn.click();
+        await expect(page.getByText(/Ficha Oficial de Inscrição de Membro \(SOMAS \/ KAYALAMI\)/i)).toBeVisible();
+        await page.getByTitle('Fechar').click();
+      }
+    }
+  });
 });

@@ -20,10 +20,28 @@ export default async function ArtistLayout({ children }: { children: React.React
   ]);
 
   const metadata = identity.user.user_metadata || {};
-  const membership = getMembershipData(metadata);
+  let membership = getMembershipData(metadata);
+
+  if (artistRes.data?.id) {
+    const { data: priv } = await identity.supabase
+      .from("artist_private_details")
+      .select("membership_notes")
+      .eq("artist_id", artistRes.data.id)
+      .maybeSingle();
+    if (priv?.membership_notes) {
+      try {
+        const parsed = JSON.parse(priv.membership_notes);
+        if (parsed && typeof parsed === "object") {
+          membership = parsed;
+        }
+      } catch {
+        // keep metadata membership
+      }
+    }
+  }
 
   // A profile is considered complete if the membership form was submitted/approved OR if they are an existing artist with established status
-  const isComplete = isMembershipComplete(metadata) || Boolean(artistRes.data && ["published", "draft", "pending_review"].includes(artistRes.data.status));
+  const isComplete = (membership?.status === "submitted" || membership?.status === "approved" || membership?.status === "under_review") || isMembershipComplete(metadata) || Boolean(artistRes.data && ["published", "draft", "pending_review"].includes(artistRes.data.status));
   const fullName = profileRes.data?.full_name || (metadata.full_name as string) || "Artista";
   const memberType = membership?.member_type || (metadata.member_type as "writer" | "publisher") || "writer";
 

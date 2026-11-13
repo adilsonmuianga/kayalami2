@@ -49,6 +49,7 @@ export interface ArtistMembershipData {
   // Declaration
   terms_accepted: boolean;
   submitted_at?: string;
+  approved_at?: string;
   updated_at?: string;
   review_notes?: string;
   is_draft?: boolean;
