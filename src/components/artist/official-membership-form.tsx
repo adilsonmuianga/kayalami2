@@ -3,6 +3,7 @@
 import React from 'react';
 import { Printer, ShieldCheck, Music } from 'lucide-react';
 import type { ArtistMembershipData } from '@/lib/membership';
+import { KAYALAMI_OFFICIAL_LOGO_BASE64 } from '@/lib/logo-data';
 import './official-statement.css';
 
 interface OfficialMembershipFormProps {
@@ -47,13 +48,15 @@ export function OfficialMembershipForm({
       {/* Printable Sheet */}
       <div className="ka-printable-document" id="official-membership-document">
         {/* Document Header */}
-        <header className="ka-doc-header">
+        <div className="ka-doc-header">
           <div className="ka-doc-brand">
             <img
-              src="/images/kayalami-logo.jpeg"
+              src={KAYALAMI_OFFICIAL_LOGO_BASE64}
               alt="KAYALAMI — Associação de Artistas de Moçambique"
               width={160}
               height={60}
+              loading="eager"
+              decoding="sync"
             />
             <div>
               <p className="ka-doc-inst-title">KAYALAMI · COOPERAÇÃO SOMAS</p>
@@ -68,7 +71,7 @@ export function OfficialMembershipForm({
             <small>Ref: <strong>{docRef}</strong></small>
             <small>Data: {issuedAt}</small>
           </div>
-        </header>
+        </div>
 
         <hr className="ka-doc-divider" />
 
@@ -219,7 +222,7 @@ export function OfficialMembershipForm({
         </section>
 
         {/* Footer */}
-        <footer className="ka-doc-footer">
+        <div className="ka-doc-footer">
           <div>
             <p>Documento autenticado electronicamente pela KAYALAMI.</p>
             <p>Hash de Segurança: {docRef}</p>
@@ -228,7 +231,7 @@ export function OfficialMembershipForm({
             <span>Página 1 de 1</span>
             <span>Sistema Central de Registo Musical</span>
           </div>
-        </footer>
+        </div>
       </div>
     </div>
   );

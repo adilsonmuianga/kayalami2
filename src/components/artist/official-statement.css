@@ -374,6 +374,11 @@
 
 /* PRINT MEDIA SPECIFIC RULES */
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   body {
     background: #ffffff !important;
     color: #000000 !important;
@@ -381,14 +386,21 @@
     padding: 0 !important;
   }
 
+  /* Hide navigation, sidebar, portal chrome, admin chrome, actions */
   .no-print,
+  .ka-statement-actions,
   .ka-portal-sidebar,
   .ka-portal-top,
   .ka-portal-footer,
   .ka-audio-bar,
-  nav,
-  header,
-  footer {
+  .adm-sidebar,
+  .adm-top,
+  .adm-header,
+  .site-header,
+  .site-footer,
+  nav:not(.ka-printable-document *),
+  header:not(.ka-doc-header):not(.ka-printable-document *),
+  footer:not(.ka-doc-footer):not(.ka-printable-document *) {
     display: none !important;
   }
 
@@ -399,18 +411,90 @@
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Support Printing from Inside Admin Modal */
+  .ka-membership-modal-overlay {
+    position: static !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    z-index: auto !important;
+  }
+
+  .ka-membership-modal-content {
+    position: static !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
   }
 
   .ka-printable-document {
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    margin: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
   }
 
+  /* Ensure Document Header, Logo and Footer are strictly visible in print/PDF */
+  .ka-doc-header {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    margin-bottom: 20px !important;
+  }
+
+  .ka-doc-brand {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    align-items: center !important;
+    gap: 16px !important;
+  }
+
+  .ka-doc-brand img {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    max-height: 60px !important;
+    height: 60px !important;
+    width: auto !important;
+    object-fit: contain !important;
+  }
+
+  .ka-doc-footer {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-top: 32px !important;
+    padding-top: 14px !important;
+    border-top: 1px solid #d4ded8 !important;
+  }
+
   @page {
-    margin: 1.5cm;
+    margin: 1.2cm;
     size: A4 portrait;
   }
 }

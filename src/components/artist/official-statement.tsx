@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Printer, Download, CheckCircle, ShieldCheck, FileText } from 'lucide-react';
+import { KAYALAMI_OFFICIAL_LOGO_BASE64 } from '@/lib/logo-data';
 import './official-statement.css';
 
 interface StatementWork {
@@ -61,13 +62,15 @@ export function OfficialStatement({
       {/* Printable Sheet */}
       <div className="ka-printable-document" id="official-statement-document">
         {/* Document Header */}
-        <header className="ka-doc-header">
+        <div className="ka-doc-header">
           <div className="ka-doc-brand">
             <img
-              src="/images/kayalami-logo.jpeg"
+              src={KAYALAMI_OFFICIAL_LOGO_BASE64}
               alt="KAYALAMI — Associação de Artistas de Moçambique"
               width={180}
               height={66}
+              loading="eager"
+              decoding="sync"
             />
             <div>
               <p className="ka-doc-inst-title">KAYALAMI — ASSOCIAÇÃO DE ARTISTAS DE MOÇAMBIQUE</p>
@@ -82,7 +85,7 @@ export function OfficialStatement({
             <small>Ref: <strong>{docRef}</strong></small>
             <small>Emissão: {issuedAt}</small>
           </div>
-        </header>
+        </div>
 
         <hr className="ka-doc-divider" />
 
@@ -192,7 +195,7 @@ export function OfficialStatement({
         </div>
 
         {/* Signatures and Stamp */}
-        <footer className="ka-doc-footer">
+        <div className="ka-doc-footer">
           <div className="ka-doc-sig-block">
             <div className="ka-doc-sig-line" />
             <p className="ka-doc-sig-name">Departamento de Documentação e Cadastro</p>
@@ -216,7 +219,7 @@ export function OfficialStatement({
             <p className="ka-doc-sig-name">A Direcção Executiva</p>
             <p className="ka-doc-sig-role">Associação de Artistas de Moçambique</p>
           </div>
-        </footer>
+        </div>
       </div>
     </div>
   );

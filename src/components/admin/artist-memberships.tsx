@@ -310,6 +310,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
       {/* Official SOMAS / KAYALAMI PDF Printable Modal */}
       {modalItem && modalItem.membership && (
         <div
+          className="ka-membership-modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -323,6 +324,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           }}
         >
           <div
+            className="ka-membership-modal-content"
             style={{
               background: '#fff',
               borderRadius: '8px',
@@ -335,6 +337,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           >
             <button
               type="button"
+              className="no-print"
               onClick={() => setModalItem(null)}
               style={{
                 position: 'absolute',
