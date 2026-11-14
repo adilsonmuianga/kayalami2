@@ -5,9 +5,11 @@ export interface RoyaltyPayout {
   amount: number;
   requested_at: string;
   status: "processing" | "paid" | "rejected";
-  nib: string;
+  nib?: string;
   bank_name: string;
   account_holder?: string;
+  payout_method?: "bank_transfer" | "mpesa" | "emola";
+  mobile_number?: string;
   paid_at?: string;
   rejected_at?: string;
   reject_reason?: string;
@@ -191,20 +193,30 @@ export function calculateRoyaltyLedger(params: {
 
   // Add all stored payouts to ledger (as debits or pending holds)
   storedPayouts.forEach((payout) => {
+    const isMpesa = payout.payout_method === "mpesa";
+    const isEmola = payout.payout_method === "emola";
+    const destLabel = isMpesa
+      ? `M-Pesa (${payout.mobile_number || payout.nib})`
+      : isEmola
+      ? `E-Mola (${payout.mobile_number || payout.nib})`
+      : `Conta Bancária (NIB ${payout.nib})`;
+
+    const catLabel = isMpesa ? "Levantamento M-Pesa" : isEmola ? "Levantamento E-Mola" : "Levantamento Bancário";
+
     ledger.push({
       id: payout.id,
       type: "debit",
       date: payout.paid_at || payout.requested_at,
-      description: `Liquidação Bancária de Royalties (NIB ${payout.nib})`,
-      category_label: "Levantamento Bancário",
+      description: `Liquidação de Royalties via ${destLabel}`,
+      category_label: catLabel,
       reference: payout.receipt_ref || `TRF-${payout.id.toUpperCase()}`,
       amount_mzn: payout.amount,
       status: payout.status === "paid" ? "paid" : payout.status === "processing" ? "processing" : "rejected",
       notes:
         payout.status === "paid"
-          ? `Transferência confirmada para ${payout.bank_name}`
+          ? `Transferência confirmada para ${destLabel}`
           : payout.status === "processing"
-          ? `A aguardar liquidação bancária para NIB ${payout.nib}`
+          ? `A aguardar processamento para ${destLabel}`
           : `Recusado / Estornado: ${payout.reject_reason || "Dados inválidos"}`,
     });
   });

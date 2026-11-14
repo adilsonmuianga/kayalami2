@@ -9,6 +9,7 @@ import { opportunityState } from '@/lib/participation';
 import { AddToCalendar } from './add-to-calendar';
 import { AudioPlayButton } from '@/components/audio/audio-play-button';
 import { useLanguage } from '@/components/i18n/language-context';
+import { CommercialLicensingModal } from './commercial-licensing-modal';
 
 export function DetailBreadcrumb({ title, section }: { title: string; section: string }) {
   const { t } = useLanguage();
@@ -148,10 +149,16 @@ export function ParticipatingHeading() {
   );
 }
 
-export function ArtistProfileActions({ artist }: { artist: Artist }) {
+export function ArtistProfileActions({
+  artist,
+  works = [],
+}: {
+  artist: Artist;
+  works?: { id: string; title: string }[];
+}) {
   const { t } = useLanguage();
   return (
-    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 25 }}>
+    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 25, alignItems: 'center' }}>
       <Link
         href={`/contactos?artista=${encodeURIComponent(artist.slug)}`}
         className="button button-primary"
@@ -159,6 +166,7 @@ export function ArtistProfileActions({ artist }: { artist: Artist }) {
         {t('action.proposeCollab', 'Propor uma colaboração')}
         <ArrowUpRight size={18} />
       </Link>
+      <CommercialLicensingModal artist={artist} works={works} />
       <AudioPlayButton
         track={{
           id: `artist-${artist.id}`,

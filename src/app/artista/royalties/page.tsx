@@ -79,6 +79,10 @@ export default async function ArtistRoyaltiesPage() {
         account_holder: membership?.account_holder || artist.name,
         nib: membership?.nib || membership?.account_number || "MZ59 0001 0000 0000 0000 00",
         iban: membership?.iban || "MZ59 0001 0000 0000 0000 00",
+        payout_method: membership?.payout_method || "bank_transfer",
+        mobile_wallet_provider: membership?.mobile_wallet_provider || null,
+        mobile_wallet_number: membership?.mobile_wallet_number || null,
+        mobile_wallet_holder: membership?.mobile_wallet_holder || null,
       }}
       records={result.baseRecords}
       initialPayoutRequests={result.payouts}

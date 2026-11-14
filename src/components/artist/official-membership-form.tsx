@@ -4,6 +4,7 @@ import React from 'react';
 import { Printer, ShieldCheck, Music } from 'lucide-react';
 import type { ArtistMembershipData } from '@/lib/membership';
 import { KAYALAMI_OFFICIAL_LOGO_BASE64 } from '@/lib/logo-data';
+import { InstitutionalQrCode } from '@/components/common/institutional-qr-code';
 import './official-statement.css';
 
 interface OfficialMembershipFormProps {
@@ -20,6 +21,10 @@ export function OfficialMembershipForm({
   issuedAt,
 }: OfficialMembershipFormProps) {
   const docRef = `KYL-MEM-${memberId.slice(0, 8).toUpperCase()}-${new Date().getFullYear()}`;
+  const verificationUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/verificar?codigo=${encodeURIComponent(docRef)}`
+      : `https://kayalami.vercel.app/verificar?codigo=${encodeURIComponent(docRef)}`;
 
   const handlePrint = () => {
     window.print();
@@ -64,9 +69,10 @@ export function OfficialMembershipForm({
               <p className="ka-doc-inst-address">Av. Mao Tsé Tung, Maputo · Moçambique · contacto@kayalami.co.mz</p>
             </div>
           </div>
-          <div className="ka-doc-stamp-box">
+          <div className="ka-doc-stamp-box" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <InstitutionalQrCode url={verificationUrl} size={70} label="Autenticação QR" />
             <span className="ka-doc-stamp-badge">
-              <ShieldCheck size={16} /> FILIAÇÃO OFICIAL
+              <ShieldCheck size={14} /> FILIAÇÃO OFICIAL
             </span>
             <small>Ref: <strong>{docRef}</strong></small>
             <small>Data: {issuedAt}</small>
@@ -168,7 +174,7 @@ export function OfficialMembershipForm({
 
         {/* 3. DADOS BANCÁRIOS */}
         <section className="ka-doc-section">
-          <h2 className="ka-doc-sec-title">3. DADOS BANCÁRIOS PARA ROYALTIES E DIREITOS</h2>
+          <h2 className="ka-doc-sec-title">3. DADOS BANCÁRIOS E FINANCEIROS PARA ROYALTIES</h2>
           <div className="ka-doc-grid-2">
             <div>
               <span className="ka-doc-label">Instituição Bancária:</span>
@@ -194,6 +200,15 @@ export function OfficialMembershipForm({
               <span className="ka-doc-label">SWIFT / BIC:</span>
               <span className="ka-doc-val font-mono">{membership.swift_bic || '—'}</span>
             </div>
+            {membership.mobile_wallet_number && (
+              <div style={{ gridColumn: '1 / -1', background: '#f5faf5', border: '1px solid #d4e8da', padding: '6px 10px', borderRadius: 4, marginTop: 4 }}>
+                <span className="ka-doc-label">Carteira Móvel Nacional Homologada:</span>
+                <strong className="ka-doc-val font-mono" style={{ color: '#075941' }}>
+                  {membership.mobile_wallet_provider === 'mpesa' ? 'Vodacom M-Pesa' : 'Movitel E-Mola'}: {membership.mobile_wallet_number}
+                  {membership.mobile_wallet_holder ? ` (Titular: ${membership.mobile_wallet_holder})` : ''}
+                </strong>
+              </div>
+            )}
           </div>
         </section>
 

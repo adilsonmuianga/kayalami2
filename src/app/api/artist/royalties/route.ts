@@ -5,10 +5,31 @@ import { getMembershipData } from "@/lib/membership";
 import { formatMZN } from "@/lib/musical-works";
 import { calculateRoyaltyLedger, type RoyaltyPayout } from "@/lib/royalties";
 
-const payoutRequestSchema = z.object({
-  amount: z.number().min(500, "O valor mínimo de levantamento é 500,00 MT."),
-  notes: z.string().optional(),
-});
+const payoutRequestSchema = z
+  .object({
+    amount: z.number().min(500, "O valor mínimo de levantamento é 500,00 MT."),
+    payout_method: z.enum(["bank_transfer", "mpesa", "emola"]).default("bank_transfer"),
+    mobile_number: z.string().trim().optional(),
+    notes: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.payout_method === "mpesa") {
+        const clean = (data.mobile_number || "").replace(/\D/g, "");
+        return clean.length === 9 && (clean.startsWith("84") || clean.startsWith("85"));
+      }
+      if (data.payout_method === "emola") {
+        const clean = (data.mobile_number || "").replace(/\D/g, "");
+        return clean.length === 9 && (clean.startsWith("86") || clean.startsWith("87"));
+      }
+      return true;
+    },
+    {
+      message:
+        "Número de celular inválido para a carteira móvel selecionada (M-Pesa: 84/85 com 9 dígitos; E-Mola: 86/87 com 9 dígitos).",
+      path: ["mobile_number"],
+    }
+  );
 
 export async function GET() {
   const identity = await artistIdentity();
@@ -74,6 +95,10 @@ export async function GET() {
       account_holder: membership?.account_holder || artist?.name || "—",
       nib: membership?.nib || membership?.account_number || "—",
       iban: membership?.iban || "—",
+      payout_method: membership?.payout_method || "bank_transfer",
+      mobile_wallet_provider: membership?.mobile_wallet_provider || null,
+      mobile_wallet_number: membership?.mobile_wallet_number || null,
+      mobile_wallet_holder: membership?.mobile_wallet_holder || null,
     },
     records: result.baseRecords,
     payout_requests: result.payouts,
@@ -103,9 +128,19 @@ export async function POST(request: NextRequest) {
   if (!artist) return apiError("Perfil de artista não encontrado.", 404);
 
   const membership = getMembershipData(identity.user.user_metadata);
-  if (!membership?.nib && !membership?.account_number) {
+  const method = parsed.data.payout_method;
+  const mobileNum = parsed.data.mobile_number || membership?.mobile_wallet_number || "";
+
+  if (method === "bank_transfer" && !membership?.nib && !membership?.account_number) {
     return apiError(
-      "É necessário ter os dados bancários (NIB / Conta) preenchidos na sua Ficha de Inscrição para solicitar o levantamento.",
+      "É necessário ter os dados bancários (NIB / Conta) preenchidos na sua Ficha de Inscrição para solicitar transferência bancária.",
+      400
+    );
+  }
+
+  if ((method === "mpesa" || method === "emola") && !mobileNum) {
+    return apiError(
+      `Indique o número de celular registado para o levantamento via ${method === "mpesa" ? "M-Pesa (Vodacom)" : "E-Mola (Movitel)"}.`,
       400
     );
   }
@@ -152,20 +187,32 @@ export async function POST(request: NextRequest) {
   const requestedAmount = parsed.data.amount;
   if (requestedAmount > currentCalc.balance.available_mzn) {
     return apiError(
-      `Saldo insuficiente. O saldo disponível para levantamento bancário é de ${formatMZN(currentCalc.balance.available_mzn)}.`,
+      `Saldo insuficiente. O saldo disponível para levantamento é de ${formatMZN(currentCalc.balance.available_mzn)}.`,
       422
     );
   }
 
   const now = new Date().toISOString();
+  const bankDisplayName =
+    method === "mpesa"
+      ? "M-Pesa (Vodacom Moçambique)"
+      : method === "emola"
+      ? "E-Mola (Movitel Moçambique)"
+      : membership?.bank_name || "Banco Registado";
+
   const newPayout: RoyaltyPayout = {
     id: `req-${Date.now()}`,
     amount: requestedAmount,
     requested_at: now,
     status: "processing",
-    nib: membership.nib || membership.account_number || "—",
-    bank_name: membership.bank_name || "Banco Registado",
-    account_holder: membership.account_holder || artist.name,
+    payout_method: method,
+    mobile_number: method !== "bank_transfer" ? mobileNum : undefined,
+    nib: method === "bank_transfer" ? (membership?.nib || membership?.account_number || "—") : undefined,
+    bank_name: bankDisplayName,
+    account_holder:
+      method !== "bank_transfer"
+        ? membership?.mobile_wallet_holder || membership?.account_holder || artist.name
+        : membership?.account_holder || artist.name,
   };
 
   const updatedPayouts = [newPayout, ...currentPayouts];
@@ -180,10 +227,17 @@ export async function POST(request: NextRequest) {
     .eq("artist_id", artist.id);
 
   // Send notification to user
+  const destinationNotice =
+    method === "mpesa"
+      ? `carteira M-Pesa (${mobileNum})`
+      : method === "emola"
+      ? `carteira E-Mola (${mobileNum})`
+      : `NIB ${newPayout.nib} (${bankDisplayName})`;
+
   await identity.supabase.from("system_notifications").insert({
     user_id: identity.user.id,
     title: "Pedido de Levantamento de Royalties Recebido",
-    message: `O seu pedido de liquidação de ${formatMZN(requestedAmount)} foi submetido. A transferência será processada para o NIB ${newPayout.nib}.`,
+    message: `O seu pedido de liquidação de ${formatMZN(requestedAmount)} foi submetido com sucesso. O pagamento será processado para a sua ${destinationNotice}.`,
   });
 
   const newCalc = calculateRoyaltyLedger({

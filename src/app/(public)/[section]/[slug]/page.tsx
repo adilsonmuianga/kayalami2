@@ -314,7 +314,10 @@ async function ArtistProfile({ artist }: { artist: Artist }) {
               Perfil fictício de demonstração. Não representa um membro real da KAYALAMI.
             </div>
           )}
-          <ArtistProfileActions artist={artist} />
+          <ArtistProfileActions
+            artist={artist}
+            works={works.map((w) => ({ id: w.id, title: w.title }))}
+          />
         </div>
       </div>
       <div className="profile-content">

@@ -388,16 +388,25 @@ export async function POST(request: NextRequest) {
       const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).single();
       if (art?.owner_id) {
         const amountStr = paidPayout ? formatMZN(Number((paidPayout as any).amount) || 0) : "";
-        const nibStr = paidPayout ? (paidPayout as any).nib : "";
+        const method = (paidPayout as any)?.payout_method || "bank_transfer";
+        const mobile = (paidPayout as any)?.mobile_number || "";
+        const nibStr = (paidPayout as any)?.nib || "";
+        const destDesc =
+          method === "mpesa"
+            ? `carteira M-Pesa (${mobile})`
+            : method === "emola"
+            ? `carteira E-Mola (${mobile})`
+            : `conta NIB ${nibStr}`;
+
         await supabase.from("system_notifications").insert({
           user_id: art.owner_id,
-          title: "Transferência Bancária de Royalties Confirmada!",
-          message: `A sua transferência de royalties no valor de ${amountStr} foi executada para o NIB ${nibStr}. Referência bancária: ${ref}. O seu saldo foi devidamente liquidado.`,
+          title: "Transferência de Royalties Confirmada!",
+          message: `A sua transferência de royalties no valor de ${amountStr} foi executada para a sua ${destDesc}. Referência da operação: ${ref}. O seu saldo foi devidamente liquidado.`,
         });
       }
 
       revalidatePath("/artista/royalties");
-      return NextResponse.json({ message: "Transferência bancária confirmada com sucesso! O valor foi deduzido do saldo do artista." });
+      return NextResponse.json({ message: "Transferência confirmada com sucesso! O valor foi deduzido do saldo do artista." });
     }
   }
 

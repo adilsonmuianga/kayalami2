@@ -32,13 +32,17 @@ export interface ArtistMembershipData {
   other_society_name?: string;
   other_society_territory?: string;
 
-  // Banking
+  // Banking & Mobile Wallets
   bank_name: string;
   account_holder: string;
   account_number: string;
   nib: string;
   iban: string;
   swift_bic?: string;
+  payout_method?: "bank_transfer" | "mpesa" | "emola";
+  mobile_wallet_provider?: "mpesa" | "emola" | "other";
+  mobile_wallet_number?: string;
+  mobile_wallet_holder?: string;
 
   // Documents
   id_document_url?: string | null;
@@ -88,6 +92,10 @@ export const membershipFormSchema = z.object({
   nib: z.string().trim().min(10, "Introduza o NIB (Número de Identificação Bancária)."),
   iban: z.string().trim().min(10, "Introduza o IBAN (ex: MZ59...)."),
   swift_bic: z.string().trim().optional(),
+  payout_method: z.enum(["bank_transfer", "mpesa", "emola"]).optional(),
+  mobile_wallet_provider: z.enum(["mpesa", "emola", "other"]).optional(),
+  mobile_wallet_number: z.string().trim().optional(),
+  mobile_wallet_holder: z.string().trim().optional(),
 
   id_document_url: z.string().optional().nullable(),
   bank_proof_url: z.string().optional().nullable(),

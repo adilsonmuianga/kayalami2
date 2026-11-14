@@ -31,6 +31,10 @@ interface RoyaltiesManagerProps {
     account_holder: string;
     nib: string;
     iban: string;
+    payout_method?: "bank_transfer" | "mpesa" | "emola";
+    mobile_wallet_provider?: string | null;
+    mobile_wallet_number?: string | null;
+    mobile_wallet_holder?: string | null;
   };
   records: RoyaltyStatementRecord[];
   initialPayoutRequests: RoyaltyPayout[];
@@ -55,6 +59,12 @@ export function RoyaltiesManager({
 
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState<number>(initialBalance.available_mzn);
+  const [payoutMethod, setPayoutMethod] = useState<"bank_transfer" | "mpesa" | "emola">(
+    bankInfo.payout_method || "bank_transfer"
+  );
+  const [mobileNumber, setMobileNumber] = useState<string>(
+    bankInfo.mobile_wallet_number || ""
+  );
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState("");
@@ -133,7 +143,7 @@ export function RoyaltiesManager({
     setMessage("");
 
     if (payoutAmount < 500) {
-      setError("O valor mínimo para liquidação bancária é de 500,00 MT.");
+      setError("O valor mínimo para liquidação é de 500,00 MT.");
       return;
     }
 
@@ -142,13 +152,33 @@ export function RoyaltiesManager({
       return;
     }
 
+    if (payoutMethod === "mpesa") {
+      const clean = (mobileNumber || "").replace(/\D/g, "");
+      if (clean.length !== 9 || (!clean.startsWith("84") && !clean.startsWith("85"))) {
+        setError("O número M-Pesa deve conter 9 dígitos válidos da Vodacom (iniciados por 84 ou 85).");
+        return;
+      }
+    }
+
+    if (payoutMethod === "emola") {
+      const clean = (mobileNumber || "").replace(/\D/g, "");
+      if (clean.length !== 9 || (!clean.startsWith("86") && !clean.startsWith("87"))) {
+        setError("O número E-Mola deve conter 9 dígitos válidos da Movitel (iniciados por 86 ou 87).");
+        return;
+      }
+    }
+
     setBusy(true);
 
     try {
       const res = await fetch("/api/artist/royalties", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: payoutAmount }),
+        body: JSON.stringify({
+          amount: payoutAmount,
+          payout_method: payoutMethod,
+          mobile_number: payoutMethod !== "bank_transfer" ? mobileNumber.trim() : undefined,
+        }),
       });
 
       const data = await res.json();
@@ -239,7 +269,7 @@ export function RoyaltiesManager({
             className="button button-primary"
             style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
           >
-            <ArrowUpRight size={18} /> Solicitar Transferência Bancária
+            <ArrowUpRight size={18} /> Solicitar Levantamento (Banco / M-Pesa / E-Mola)
           </button>
         </div>
       </div>
@@ -711,7 +741,7 @@ export function RoyaltiesManager({
               }}
             >
               <h3 style={{ fontSize: 16, margin: 0, color: "#fff" }}>
-                Transferência Bancária de Royalties
+                Solicitar Levantamento de Royalties
               </h3>
               <button
                 type="button"
@@ -743,29 +773,144 @@ export function RoyaltiesManager({
               )}
 
               <p style={{ margin: "0 0 16px", color: "#54685c", lineHeight: 1.5 }}>
-                O valor solicitado será debitado do seu saldo e transferido interbancariamente para a conta oficial indicada na sua Ficha de Inscrição.
+                Escolha o método de recepção dos seus royalties arrecadados em Moçambique:
               </p>
 
+              {/* Method Selector Tabs */}
               <div
                 style={{
-                  background: "#f7faf5",
-                  border: "1px solid #dfe6d8",
-                  borderRadius: 6,
-                  padding: "12px 16px",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gap: 10,
                   marginBottom: 16,
                 }}
               >
-                <div style={{ fontSize: 11, color: "#6a7b70" }}>Conta de Destino Homologada:</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#075941", marginTop: 2 }}>
-                  {bankInfo.bank_name}
-                </div>
-                <div style={{ fontSize: 12, fontFamily: "monospace", color: "#192c21" }}>
-                  NIB: {bankInfo.nib}
-                </div>
-                <div style={{ fontSize: 11, color: "#7a8a7e" }}>
-                  Titular: {bankInfo.account_holder}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setPayoutMethod("bank_transfer")}
+                  style={{
+                    padding: "10px 8px",
+                    borderRadius: 8,
+                    border: payoutMethod === "bank_transfer" ? "2px solid #075941" : "1px solid #dfe6d8",
+                    background: payoutMethod === "bank_transfer" ? "#eaf5ec" : "#fff",
+                    color: payoutMethod === "bank_transfer" ? "#075941" : "#44554b",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <Landmark size={18} />
+                  <span>Conta Bancária</span>
+                  <span style={{ fontSize: 10, fontWeight: 500, color: "#6a7b70" }}>NIB Interbancário</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPayoutMethod("mpesa")}
+                  style={{
+                    padding: "10px 8px",
+                    borderRadius: 8,
+                    border: payoutMethod === "mpesa" ? "2px solid #e60000" : "1px solid #dfe6d8",
+                    background: payoutMethod === "mpesa" ? "#fff1f1" : "#fff",
+                    color: payoutMethod === "mpesa" ? "#cc0000" : "#44554b",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <Wallet size={18} />
+                  <span>M-Pesa (Vodacom)</span>
+                  <span style={{ fontSize: 10, fontWeight: 500, color: "#cc0000" }}>84 / 85</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPayoutMethod("emola")}
+                  style={{
+                    padding: "10px 8px",
+                    borderRadius: 8,
+                    border: payoutMethod === "emola" ? "2px solid #ff6600" : "1px solid #dfe6d8",
+                    background: payoutMethod === "emola" ? "#fff7f0" : "#fff",
+                    color: payoutMethod === "emola" ? "#d95300" : "#44554b",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <Wallet size={18} />
+                  <span>E-Mola (Movitel)</span>
+                  <span style={{ fontSize: 10, fontWeight: 500, color: "#d95300" }}>86 / 87</span>
+                </button>
               </div>
+
+              {/* Destination Details Box */}
+              {payoutMethod === "bank_transfer" ? (
+                <div
+                  style={{
+                    background: "#f7faf5",
+                    border: "1px solid #dfe6d8",
+                    borderRadius: 6,
+                    padding: "12px 16px",
+                    marginBottom: 16,
+                  }}
+                >
+                  <div style={{ fontSize: 11, color: "#6a7b70" }}>Conta de Destino Homologada:</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#075941", marginTop: 2 }}>
+                    {bankInfo.bank_name}
+                  </div>
+                  <div style={{ fontSize: 12, fontFamily: "monospace", color: "#192c21" }}>
+                    NIB: {bankInfo.nib}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#7a8a7e" }}>
+                    Titular: {bankInfo.account_holder}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    background: payoutMethod === "mpesa" ? "#fffafa" : "#fffbf8",
+                    border: `1px solid ${payoutMethod === "mpesa" ? "#fecaca" : "#fed7aa"}`,
+                    borderRadius: 6,
+                    padding: "12px 16px",
+                    marginBottom: 16,
+                  }}
+                >
+                  <label className="ka-field" style={{ marginBottom: 8 }}>
+                    Número de Celular {payoutMethod === "mpesa" ? "M-Pesa (Vodacom)" : "E-Mola (Movitel)"} *
+                    <input
+                      type="tel"
+                      value={mobileNumber}
+                      onChange={(e) => setMobileNumber(e.target.value)}
+                      placeholder={payoutMethod === "mpesa" ? "Ex.: 841234567 ou 851234567" : "Ex.: 861234567 ou 871234567"}
+                      maxLength={12}
+                      required
+                      disabled={busy}
+                      style={{ fontSize: 14, fontFamily: "monospace" }}
+                    />
+                    <small style={{ color: "#6a7b70" }}>
+                      Deve ser uma conta activa registada em seu nome ({payoutMethod === "mpesa" ? "Vodacom Moçambique" : "Movitel Moçambique"}).
+                    </small>
+                  </label>
+                  <div style={{ fontSize: 11, color: "#7a8a7e" }}>
+                    Titular Registado: <strong>{bankInfo.mobile_wallet_holder || bankInfo.account_holder}</strong>
+                  </div>
+                </div>
+              )}
 
               <label className="ka-field" style={{ marginBottom: 20 }}>
                 Valor a Levantar (MZN) *
@@ -798,7 +943,7 @@ export function RoyaltiesManager({
                   disabled={busy || payoutAmount <= 0 || payoutAmount > balance.available_mzn}
                   className="button button-primary button-sm"
                 >
-                  {busy ? <LoaderCircle className="ka-spin" size={16} /> : "Confirmar Solicitação"}
+                  {busy ? <LoaderCircle className="ka-spin" size={16} /> : `Confirmar Levantamento (${payoutMethod === "bank_transfer" ? "Banco" : payoutMethod === "mpesa" ? "M-Pesa" : "E-Mola"})`}
                 </button>
               </div>
             </form>

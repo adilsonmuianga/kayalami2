@@ -1,9 +1,10 @@
 import { getIdentity } from '@/lib/auth';
 import { OfficialStatement } from '@/components/artist/official-statement';
 import { OfficialMembershipForm } from '@/components/artist/official-membership-form';
+import { OfficialTaxStatement } from '@/components/artist/official-tax-statement';
 import { getMembershipData } from '@/lib/membership';
 import Link from 'next/link';
-import { FileCheck, FileSignature } from 'lucide-react';
+import { FileCheck, FileSignature, ReceiptText } from 'lucide-react';
 
 export const metadata = { title: 'Extratos e Certificados de Obras | KAYALAMI' };
 
@@ -107,6 +108,24 @@ export default async function ArtistStatementsPage({
         >
           <FileSignature size={16} /> Ficha Oficial de Inscrição (KAYALAMI)
         </Link>
+
+        <Link
+          href="/artista/declaracoes?tipo=fiscal"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '10px 18px',
+            borderRadius: 6,
+            fontSize: 12,
+            fontWeight: 600,
+            background: tipo === 'fiscal' ? '#075941' : '#fff',
+            color: tipo === 'fiscal' ? '#fff' : '#152b23',
+            border: `1px solid ${tipo === 'fiscal' ? '#075941' : '#dbe2d4'}`,
+          }}
+        >
+          <ReceiptText size={16} /> Declaração Anual Fiscal (AT / NUIT)
+        </Link>
       </div>
 
       {tipo === 'ficha' ? (
@@ -114,6 +133,17 @@ export default async function ArtistStatementsPage({
           membership={membership}
           email={identity.user.email || ''}
           memberId={artist?.id || identity.user.id}
+          issuedAt={issuedAt}
+        />
+      ) : tipo === 'fiscal' ? (
+        <OfficialTaxStatement
+          artistName={artist?.name || membership.stage_name || 'Artista'}
+          fullName={profile?.full_name || `${membership.first_name || ''} ${membership.last_name || ''}`.trim() || artist?.name || 'Membro'}
+          nuit={membership.nuit || '—'}
+          idNumber={membership.id_number || '—'}
+          memberId={artist?.id || identity.user.id}
+          fiscalYear={new Date().getFullYear()}
+          totalGrossMzn={((works?.length || 1) * 12500) + 47000}
           issuedAt={issuedAt}
         />
       ) : (

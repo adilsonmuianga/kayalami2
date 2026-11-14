@@ -16,6 +16,7 @@ import {
 import "./official-statement.css";
 import type { MusicalWorkMetadata } from "@/lib/musical-works";
 import { formatMZN } from "@/lib/musical-works";
+import { InstitutionalQrCode } from "@/components/common/institutional-qr-code";
 
 interface OfficialWorkCertificateProps {
   work: MusicalWorkMetadata;
@@ -41,6 +42,10 @@ export function OfficialWorkCertificate({
       });
 
   const regCode = work.registration_code || "KYL-OBR-2026-PENDENTE";
+  const verificationUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/verificar?codigo=${encodeURIComponent(regCode)}`
+      : `https://kayalami.vercel.app/verificar?codigo=${encodeURIComponent(regCode)}`;
 
   return (
     <div
@@ -407,25 +412,13 @@ export function OfficialWorkCertificate({
             </div>
 
             <div style={{ textAlign: "center", padding: "0 10px" }}>
-              <div
-                style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: "50%",
-                  border: "2px dashed #075941",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin: "0 auto 6px",
-                  color: "#075941",
-                }}
-              >
-                <ShieldCheck size={28} />
-                <span style={{ fontSize: 8, fontWeight: 700, textTransform: "uppercase" }}>Selo Digital</span>
-              </div>
-              <small style={{ fontSize: 9, color: "#697b6f", display: "block" }}>
-                Autenticado electronicamente
+              <InstitutionalQrCode
+                url={verificationUrl}
+                size={82}
+                label="Verificar Obra"
+              />
+              <small style={{ fontSize: 9, color: "#697b6f", display: "block", marginTop: 2 }}>
+                Autenticado via QR Central
               </small>
             </div>
 

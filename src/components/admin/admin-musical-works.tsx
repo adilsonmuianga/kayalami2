@@ -23,6 +23,7 @@ import {
   MapPin,
   ArrowUpRight,
   Plus,
+  Download,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { OfficialWorkCertificate } from "@/components/artist/official-work-certificate";
@@ -30,9 +31,12 @@ import type { MusicalWorkMetadata, LivePerformanceItem } from "@/lib/musical-wor
 import { formatMZN } from "@/lib/musical-works";
 
 interface WorkAdminItem extends MusicalWorkMetadata {
+  id: string;
   artistName: string;
   artistId: string;
   ownerId?: string | null;
+  is_approved?: boolean;
+  created_at?: string;
 }
 
 interface ConcertAdminItem extends LivePerformanceItem {
@@ -46,7 +50,10 @@ interface PayoutAdminItem {
   amount: number;
   requested_at: string;
   status: string;
-  nib: string;
+  payout_method?: "bank_transfer" | "mpesa" | "emola";
+  mobile_number?: string;
+  account_holder?: string;
+  nib?: string;
   bank_name?: string;
   artistName: string;
   artistId: string;
@@ -54,6 +61,28 @@ interface PayoutAdminItem {
   paid_at?: string;
   receipt_ref?: string;
   reject_reason?: string;
+}
+
+function exportToCsv(filename: string, headers: string[], rows: (string | number)[][]) {
+  const bom = "\uFEFF";
+  const csvContent =
+    bom +
+    [
+      headers.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(";"),
+      ...rows.map((row) =>
+        row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(";")
+      ),
+    ].join("\r\n");
+
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.setAttribute("href", url);
+  link.setAttribute("download", filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function AdminMusicalWorks({ roles }: { roles: string[] }) {
@@ -321,9 +350,21 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
   }
 
   async function handleConfirmPayout(item: PayoutAdminItem) {
-    const defaultRef = `TRF-${(item.bank_name || "BIM").slice(0, 3).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+    const dest =
+      item.payout_method === "mpesa"
+        ? `M-Pesa (${item.mobile_number})`
+        : item.payout_method === "emola"
+        ? `E-Mola (${item.mobile_number})`
+        : `NIB ${item.nib}`;
+    const defaultRef =
+      item.payout_method === "mpesa"
+        ? `MP-${Date.now().toString(36).toUpperCase()}`
+        : item.payout_method === "emola"
+        ? `EM-${Date.now().toString(36).toUpperCase()}`
+        : `TRF-${(item.bank_name || "BIM").slice(0, 3).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+
     const ref = prompt(
-      `Confirmar que a transferência de ${formatMZN(item.amount)} para o NIB ${item.nib} foi executada.\n\nIndique a referência / comprovativo bancário (opcional):`,
+      `Confirmar que a transferência de ${formatMZN(item.amount)} para ${dest} foi executada.\n\nIndique a referência / comprovativo da operação (opcional):`,
       defaultRef
     );
     if (ref === null) return;
@@ -377,6 +418,98 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleExportPayoutsCsv() {
+    const headers = [
+      "ID Pedido",
+      "Artista / Titular",
+      "Montante (MZN)",
+      "Método de Pagamento",
+      "Destino (NIB / Celular)",
+      "Titular da Conta / Carteira",
+      "Instituição / Operadora",
+      "Data de Solicitação",
+      "Estatuto",
+      "Referência Bancária",
+      "Data de Liquidação",
+    ];
+
+    const rows = payouts.map((p) => {
+      const methodLabel =
+        p.payout_method === "mpesa"
+          ? "Vodacom M-Pesa"
+          : p.payout_method === "emola"
+          ? "Movitel E-Mola"
+          : "Transferência Bancária (NIB)";
+      const destination =
+        p.payout_method === "mpesa" || p.payout_method === "emola"
+          ? p.mobile_number || "—"
+          : p.nib || "—";
+      const statusLabel =
+        p.status === "paid"
+          ? "Transferência Concluída"
+          : p.status === "rejected"
+          ? "Devolvido ao Saldo"
+          : "Pendente de Transferência";
+
+      return [
+        p.id,
+        p.artistName,
+        p.amount,
+        methodLabel,
+        destination,
+        p.account_holder || p.artistName,
+        p.bank_name ||
+          (p.payout_method === "mpesa"
+            ? "Vodacom M-Pesa"
+            : p.payout_method === "emola"
+            ? "Movitel E-Mola"
+            : "Banco Registado"),
+        new Date(p.requested_at).toLocaleDateString("pt-MZ"),
+        statusLabel,
+        p.receipt_ref || "—",
+        p.paid_at ? new Date(p.paid_at).toLocaleDateString("pt-MZ") : "—",
+      ];
+    });
+
+    exportToCsv(
+      `KAYALAMI_Liquidacoes_Royalties_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
+  }
+
+  function handleExportWorksCsv() {
+    const headers = [
+      "Código de Registo",
+      "Título da Obra",
+      "Artista Principal",
+      "Género Musical",
+      "Ano",
+      "ISWC",
+      "ISRC",
+      "Estatuto",
+      "Data de Submissão",
+    ];
+
+    const rows = works.map((w) => [
+      w.registration_code || `KYL-OBR-${(w.id || "").slice(0, 8).toUpperCase()}`,
+      w.title,
+      w.artistName || w.main_artist,
+      w.genre || "—",
+      w.creation_year || "—",
+      w.iswc || "—",
+      w.isrc || "—",
+      w.is_approved ? "Homologada Oficial" : "Pendente de Revisão",
+      w.created_at ? new Date(w.created_at).toLocaleDateString("pt-MZ") : "—",
+    ]);
+
+    exportToCsv(
+      `KAYALAMI_Catalogo_Obras_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
   }
 
   const submittedCount = works.filter((w) => w.status === "submitted" || w.status === "under_review").length;
@@ -547,8 +680,8 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             </button>
           </div>
 
-          <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-            <div className="adm-search" style={{ flex: 1 }}>
+          <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap", alignItems: "center" }}>
+            <div className="adm-search" style={{ flex: 1, minWidth: 260 }}>
               <Search size={16} />
               <input
                 placeholder="Pesquisar por título, artista, gênero ou código de registo…"
@@ -556,6 +689,15 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            <button
+              type="button"
+              className="adm-button adm-button-outline"
+              onClick={handleExportWorksCsv}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              title="Descarregar catálogo em ficheiro CSV / Excel"
+            >
+              <Download size={15} /> Exportar Catálogo (CSV)
+            </button>
           </div>
 
           <div className="adm-panel" style={{ padding: 0, overflow: "hidden" }}>
@@ -861,17 +1003,28 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                 Gestão de saques bancários dos artistas e lançamento de distribuições de direitos arrecadados.
               </p>
             </div>
-            {canPublish && (
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <button
                 type="button"
-                className="adm-button adm-button-primary"
-                onClick={handleOpenDistModal}
-                disabled={busy}
+                className="adm-button adm-button-outline"
+                onClick={handleExportPayoutsCsv}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                title="Descarregar folha de liquidações para bancos em formato CSV / Excel"
               >
-                <Plus size={16} /> Lançar Distribuição de Royalties
+                <Download size={15} /> Exportar Liquidações (CSV)
               </button>
-            )}
+              {canPublish && (
+                <button
+                  type="button"
+                  className="adm-button adm-button-primary"
+                  onClick={handleOpenDistModal}
+                  disabled={busy}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                >
+                  <Plus size={16} /> Lançar Distribuição de Royalties
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="adm-panel" style={{ padding: 0, overflow: "hidden" }}>
@@ -880,7 +1033,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
               <tr>
                 <th>Artista / Beneficiário</th>
                 <th>Valor Solicitado</th>
-                <th>NIB de Destino</th>
+                <th>Destino / Carteira</th>
                 <th>Data do Pedido</th>
                 <th>Estatuto</th>
                 <th style={{ textAlign: "right" }}>Ações</th>
@@ -890,17 +1043,47 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
               {payouts.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ textAlign: "center", padding: 32, color: "#697b6f" }}>
-                    Nenhum pedido de liquidação bancária pendente.
+                    Nenhum pedido de liquidação pendente.
                   </td>
                 </tr>
               ) : (
                 payouts.map((item) => (
                   <tr key={item.id}>
-                    <td><strong>{item.artistName}</strong></td>
+                    <td>
+                      <strong>{item.artistName}</strong>
+                      {item.account_holder && item.account_holder !== item.artistName && (
+                        <div style={{ fontSize: 11, color: "#6a7b70" }}>Titular: {item.account_holder}</div>
+                      )}
+                    </td>
                     <td><strong style={{ fontSize: 14, color: "#075941" }}>{formatMZN(item.amount)}</strong></td>
                     <td>
-                      <span style={{ fontFamily: "monospace", fontSize: 12 }}>{item.nib}</span>
-                      <div style={{ fontSize: 11, color: "#687a6e" }}>{item.bank_name || "Banco Registado"}</div>
+                      {item.payout_method === "mpesa" ? (
+                        <div>
+                          <span style={{ display: "inline-block", background: "#fee2e2", color: "#b91c1c", padding: "2px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
+                            M-Pesa (Vodacom)
+                          </span>
+                          <div style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: "#991b1b", marginTop: 2 }}>
+                            {item.mobile_number || "—"}
+                          </div>
+                        </div>
+                      ) : item.payout_method === "emola" ? (
+                        <div>
+                          <span style={{ display: "inline-block", background: "#ffedd5", color: "#c2410c", padding: "2px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
+                            E-Mola (Movitel)
+                          </span>
+                          <div style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: "#c2410c", marginTop: 2 }}>
+                            {item.mobile_number || "—"}
+                          </div>
+                        </div>
+                      ) : (
+                        <div>
+                          <span style={{ display: "inline-block", background: "#e0f2fe", color: "#0369a1", padding: "2px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
+                            Conta Bancária
+                          </span>
+                          <div style={{ fontFamily: "monospace", fontSize: 12, marginTop: 2 }}>{item.nib || "—"}</div>
+                          <div style={{ fontSize: 11, color: "#687a6e" }}>{item.bank_name || "Banco Registado"}</div>
+                        </div>
+                      )}
                     </td>
                     <td>{new Date(item.requested_at).toLocaleDateString("pt-MZ")}</td>
                     <td>

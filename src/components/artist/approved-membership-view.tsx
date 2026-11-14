@@ -332,6 +332,22 @@ export function ApprovedMembershipView({
                 {membership.iban || membership.swift_bic || "—"}
               </strong>
             </div>
+
+            {membership.mobile_wallet_number && (
+              <div style={{ background: "#f0f8f3", padding: "12px 14px", borderRadius: 6, border: "1px solid #cce8d5", gridColumn: "1 / -1" }}>
+                <span style={{ fontSize: 11, color: "#075941", display: "block", marginBottom: 3, fontWeight: 700 }}>
+                  Carteira Móvel Nacional Homologada ({membership.mobile_wallet_provider === "mpesa" ? "Vodacom M-Pesa" : "Movitel E-Mola"})
+                </span>
+                <strong style={{ fontSize: 13, color: "#075941", fontFamily: "monospace" }}>
+                  {membership.mobile_wallet_number}
+                </strong>
+                {membership.mobile_wallet_holder && (
+                  <span style={{ fontSize: 11, color: "#54685c", marginLeft: 8 }}>
+                    (Titular: {membership.mobile_wallet_holder})
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
