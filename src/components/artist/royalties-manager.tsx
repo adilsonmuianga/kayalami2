@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import {
   Wallet,
   ArrowUpRight,
+  ArrowDownRight,
   Landmark,
   Radio,
   Tv,
@@ -15,16 +16,16 @@ import {
   LoaderCircle,
   ShieldCheck,
   Building,
+  Printer,
+  Filter,
+  RefreshCw,
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { formatMZN, type RoyaltyStatementRecord } from "@/lib/musical-works";
+import type { RoyaltyPayout, RoyaltyLedgerEntry, RoyaltyAccountBalance } from "@/lib/royalties";
 
 interface RoyaltiesManagerProps {
-  initialBalance: {
-    available_mzn: number;
-    total_earned_mzn: number;
-    total_paid_mzn: number;
-    pending_payouts_mzn: number;
-  };
+  initialBalance: RoyaltyAccountBalance;
   bankInfo: {
     bank_name: string;
     account_holder: string;
@@ -32,22 +33,99 @@ interface RoyaltiesManagerProps {
     iban: string;
   };
   records: RoyaltyStatementRecord[];
-  initialPayoutRequests: Array<{ id: string; amount: number; requested_at: string; status: string; nib: string }>;
+  initialPayoutRequests: RoyaltyPayout[];
+  initialLedger?: RoyaltyLedgerEntry[];
+  artistId?: string;
 }
 
 export function RoyaltiesManager({
   initialBalance,
   bankInfo,
-  records,
+  records: initialRecords,
   initialPayoutRequests,
+  initialLedger = [],
 }: RoyaltiesManagerProps) {
   const [balance, setBalance] = useState(initialBalance);
-  const [payoutRequests, setPayoutRequests] = useState(initialPayoutRequests);
+  const [records, setRecords] = useState(initialRecords);
+  const [payoutRequests, setPayoutRequests] = useState<RoyaltyPayout[]>(initialPayoutRequests);
+  const [ledger, setLedger] = useState<RoyaltyLedgerEntry[]>(initialLedger);
+
+  const [activeTab, setActiveTab] = useState<"ledger" | "categories">("ledger");
+  const [ledgerFilter, setLedgerFilter] = useState<"all" | "credit" | "debit">("all");
+
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState<number>(initialBalance.available_mzn);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  // Real-time synchronization
+  async function refreshData(showIndicator = false) {
+    if (showIndicator) setRefreshing(true);
+    try {
+      const res = await fetch("/api/artist/royalties", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.balance) {
+          setBalance(data.balance);
+        }
+        if (Array.isArray(data.payout_requests)) {
+          setPayoutRequests(data.payout_requests);
+        }
+        if (Array.isArray(data.ledger)) {
+          setLedger(data.ledger);
+        }
+        if (Array.isArray(data.records)) {
+          setRecords(data.records);
+        }
+      }
+    } catch {
+      // Background retry
+    } finally {
+      if (showIndicator) setRefreshing(false);
+    }
+  }
+
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel("artist-royalties-realtime-channel")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "artist_private_details",
+        },
+        () => {
+          refreshData();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "system_notifications",
+        },
+        () => {
+          refreshData();
+        }
+      )
+      .subscribe();
+
+    const interval = setInterval(() => {
+      if (document.visibilityState !== "hidden") {
+        refreshData();
+      }
+    }, 4000);
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   async function handleRequestPayout(e: React.FormEvent) {
     e.preventDefault();
@@ -60,7 +138,7 @@ export function RoyaltiesManager({
     }
 
     if (payoutAmount > balance.available_mzn) {
-      setError("O valor solicitado ultrapassa o saldo disponível apurado.");
+      setError(`O valor solicitado ultrapassa o saldo disponível actual (${formatMZN(balance.available_mzn)}).`);
       return;
     }
 
@@ -80,13 +158,18 @@ export function RoyaltiesManager({
 
       setMessage(data.message);
       setIsPayoutModalOpen(false);
-      // Update local state
-      setBalance({
-        ...balance,
-        available_mzn: balance.available_mzn - payoutAmount,
-        pending_payouts_mzn: balance.pending_payouts_mzn + payoutAmount,
-      });
-      setPayoutRequests([data.payout, ...payoutRequests]);
+
+      // Directly apply calculated balances from server
+      if (data.balance) {
+        setBalance(data.balance);
+        setPayoutAmount(data.balance.available_mzn);
+      }
+      if (data.ledger) {
+        setLedger(data.ledger);
+      }
+      if (data.payout) {
+        setPayoutRequests((prev) => [data.payout, ...prev]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao submeter pedido.");
     } finally {
@@ -94,9 +177,17 @@ export function RoyaltiesManager({
     }
   }
 
+  const filteredLedger = ledger.filter((entry) => {
+    if (ledgerFilter === "credit") return entry.type === "credit";
+    if (ledgerFilter === "debit") return entry.type === "debit";
+    return true;
+  });
+
   return (
     <div>
+      {/* Top Header */}
       <div
+        className="no-print"
         style={{
           display: "flex",
           alignItems: "center",
@@ -112,26 +203,50 @@ export function RoyaltiesManager({
             Extratos & Liquidação de Royalties
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
-            Distribuição de receitas arrecadadas de radiodifusão (RM/TVM), execução pública comercial, streaming e cobrança de direitos de autor.
+            Distribuição de receitas arrecadadas de radiodifusão (RM/TVM), execução pública comercial, streaming e concertos.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setPayoutAmount(balance.available_mzn);
-            setIsPayoutModalOpen(true);
-          }}
-          disabled={balance.available_mzn <= 0}
-          className="button button-primary"
-          style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
-        >
-          <ArrowUpRight size={18} /> Solicitar Transferência Bancária
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => refreshData(true)}
+            disabled={refreshing}
+            className="button button-outline button-sm"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            title="Atualizar dados em tempo real"
+          >
+            <RefreshCw size={14} className={refreshing ? "ka-spin" : ""} />
+            <span>{refreshing ? "A sincronizar..." : "Sincronizar"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="button button-outline button-sm"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <Printer size={15} /> Imprimir / PDF
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPayoutAmount(balance.available_mzn);
+              setIsPayoutModalOpen(true);
+            }}
+            disabled={balance.available_mzn <= 0}
+            className="button button-primary"
+            style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+          >
+            <ArrowUpRight size={18} /> Solicitar Transferência Bancária
+          </button>
+        </div>
       </div>
 
       {message && (
         <div
+          className="no-print"
           style={{
             marginBottom: 20,
             padding: "14px 18px",
@@ -153,11 +268,12 @@ export function RoyaltiesManager({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1.3fr 1fr 1fr",
+          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
           gap: 16,
           marginBottom: 24,
         }}
       >
+        {/* Card 1: Saldo Disponível */}
         <div
           style={{
             background: "#075941",
@@ -165,22 +281,25 @@ export function RoyaltiesManager({
             borderRadius: 10,
             padding: "24px 28px",
             boxShadow: "0 6px 20px rgba(7, 89, 65, 0.2)",
+            position: "relative",
+            overflow: "hidden",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <span style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.08em", color: "#ead394" }}>
+            <span style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "#ead394", fontWeight: 700 }}>
               Saldo Disponível para Levantamento
             </span>
             <Wallet size={20} color="#ead394" />
           </div>
-          <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.02em" }}>
+          <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em" }}>
             {formatMZN(balance.available_mzn)}
           </div>
           <p style={{ margin: "10px 0 0", fontSize: 11, color: "#c9dec5" }}>
-            Liquidável diretamente para o NIB {bankInfo.nib}
+            Pronto para liquidação imediata para o NIB registado.
           </p>
         </div>
 
+        {/* Card 2: Total Liquidado */}
         <div
           style={{
             background: "#fff",
@@ -189,17 +308,21 @@ export function RoyaltiesManager({
             padding: "20px 24px",
           }}
         >
-          <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", display: "block", marginBottom: 6 }}>
-            Total Histórico Liquidado
-          </span>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+            <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>
+              Total Histórico Liquidado
+            </span>
+            <ArrowDownRight size={18} color="#1b7440" />
+          </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: "#1a2c22" }}>
             {formatMZN(balance.total_paid_mzn)}
           </div>
           <p style={{ margin: "8px 0 0", fontSize: 11, color: "#7a8a7e" }}>
-            Transferido para conta bancária
+            Total já transferido para a sua conta bancária
           </p>
         </div>
 
+        {/* Card 3: Total Ganho / Arrecadado */}
         <div
           style={{
             background: "#fff",
@@ -208,10 +331,33 @@ export function RoyaltiesManager({
             padding: "20px 24px",
           }}
         >
-          <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", display: "block", marginBottom: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+            <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>
+              Total Geral Arrecadado
+            </span>
+            <ShieldCheck size={18} color="#075941" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: "#075941" }}>
+            {formatMZN(balance.total_earned_mzn)}
+          </div>
+          <p style={{ margin: "8px 0 0", fontSize: 11, color: "#7a8a7e" }}>
+            Somatório de execuções, streaming e concertos
+          </p>
+        </div>
+
+        {/* Card 4: Conta Bancária */}
+        <div
+          style={{
+            background: "#fff",
+            borderRadius: 10,
+            border: "1px solid #dfe6d8",
+            padding: "20px 24px",
+          }}
+        >
+          <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", display: "block", marginBottom: 6, fontWeight: 600 }}>
             Conta Bancária Registada
           </span>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "#075941", marginBottom: 4 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#075941", marginBottom: 2 }}>
             {bankInfo.bank_name}
           </div>
           <p style={{ margin: 0, fontSize: 12, fontFamily: "monospace", color: "#33443a" }}>
@@ -223,120 +369,313 @@ export function RoyaltiesManager({
         </div>
       </div>
 
-      {/* Pending Payout Requests if any */}
-      {payoutRequests.length > 0 && (
-        <div style={{ marginBottom: 24 }}>
-          <h3 style={{ fontSize: 14, textTransform: "uppercase", letterSpacing: "0.06em", color: "#075941", margin: "0 0 10px" }}>
-            Pedidos de Transferência Recentes
-          </h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {payoutRequests.map((req) => (
-              <div
-                key={req.id}
-                style={{
-                  background: "#fff",
-                  border: "1px solid #dfe6d8",
-                  borderRadius: 6,
-                  padding: "12px 18px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  fontSize: 13,
-                }}
-              >
-                <div>
-                  <strong>{formatMZN(req.amount)}</strong>
-                  <span style={{ color: "#6a7b70", marginLeft: 10, fontSize: 11 }}>
-                    Solicitado em {new Date(req.requested_at).toLocaleDateString("pt-MZ")}
-                  </span>
-                  <div style={{ fontSize: 11, color: "#7a8a7e", marginTop: 2 }}>
-                    Destino: NIB {req.nib}
-                  </div>
-                </div>
+      {/* Pending Payout Banner if any */}
+      {balance.pending_payouts_mzn > 0 && (
+        <div
+          style={{
+            background: "#fef9e8",
+            border: "1.5px solid #e1b434",
+            borderRadius: 8,
+            padding: "14px 20px",
+            marginBottom: 24,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Clock size={20} color="#b27f04" />
+            <div>
+              <strong style={{ color: "#775000", fontSize: 13, display: "block" }}>
+                Retenção Bancária em Processamento: {formatMZN(balance.pending_payouts_mzn)}
+              </strong>
+              <span style={{ color: "#8a6616", fontSize: 12 }}>
+                O montante foi deduzido do seu saldo disponível e está a aguardar confirmação da transferência interbancária.
+              </span>
+            </div>
+          </div>
+          <span style={{ fontSize: 11, fontWeight: 600, color: "#775000", background: "#fef1cb", padding: "4px 10px", borderRadius: 12 }}>
+            Aguardando Transferência
+          </span>
+        </div>
+      )}
 
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 5,
-                    padding: "3px 10px",
-                    borderRadius: 20,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    background: req.status === "paid" ? "#e9f5ec" : "#fbf6e8",
-                    color: req.status === "paid" ? "#1b7440" : "#7c5c0c",
-                  }}
-                >
-                  <Clock size={13} /> {req.status === "paid" ? "Transferido" : "Em Processamento Bancário"}
-                </span>
-              </div>
-            ))}
+      {/* Tab Selector & Controls */}
+      <div
+        className="no-print"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          borderBottom: "2px solid #dfe6d8",
+          marginBottom: 18,
+          flexWrap: "wrap",
+          gap: 12,
+        }}
+      >
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => setActiveTab("ledger")}
+            style={{
+              padding: "10px 18px",
+              background: "transparent",
+              border: "none",
+              borderBottom: activeTab === "ledger" ? "3px solid #075941" : "3px solid transparent",
+              fontWeight: activeTab === "ledger" ? 700 : 500,
+              color: activeTab === "ledger" ? "#075941" : "#5a6e62",
+              cursor: "pointer",
+              fontSize: 13,
+              marginBottom: -2,
+            }}
+          >
+            Extrato Integrado de Movimentos ({ledger.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("categories")}
+            style={{
+              padding: "10px 18px",
+              background: "transparent",
+              border: "none",
+              borderBottom: activeTab === "categories" ? "3px solid #075941" : "3px solid transparent",
+              fontWeight: activeTab === "categories" ? 700 : 500,
+              color: activeTab === "categories" ? "#075941" : "#5a6e62",
+              cursor: "pointer",
+              fontSize: 13,
+              marginBottom: -2,
+            }}
+          >
+            Apuramento por Categoria de Direitos ({records.length})
+          </button>
+        </div>
+
+        {activeTab === "ledger" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, paddingBottom: 6 }}>
+            <Filter size={14} color="#6a7b70" />
+            <button
+              type="button"
+              onClick={() => setLedgerFilter("all")}
+              className={`button button-sm ${ledgerFilter === "all" ? "button-primary" : "button-outline"}`}
+              style={{ fontSize: 11, padding: "3px 10px" }}
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              onClick={() => setLedgerFilter("credit")}
+              className={`button button-sm ${ledgerFilter === "credit" ? "button-primary" : "button-outline"}`}
+              style={{ fontSize: 11, padding: "3px 10px" }}
+            >
+              Apenas Créditos (+)
+            </button>
+            <button
+              type="button"
+              onClick={() => setLedgerFilter("debit")}
+              className={`button button-sm ${ledgerFilter === "debit" ? "button-primary" : "button-outline"}`}
+              style={{ fontSize: 11, padding: "3px 10px" }}
+            >
+              Apenas Débitos / Saques (-)
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* TAB 1: INTEGRATED LEDGER */}
+      {activeTab === "ledger" && (
+        <div
+          style={{
+            background: "#fff",
+            borderRadius: 10,
+            border: "1px solid #dfe6d8",
+            padding: "24px",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div>
+              <h3 style={{ fontSize: 16, margin: 0, color: "#075941", fontWeight: 700 }}>
+                Extrato Financeiro e Histórico de Liquidações
+              </h3>
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6a7b70" }}>
+                Histórico cronológico oficial de direitos creditados e valores levantados para conta bancária.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+              <thead>
+                <tr style={{ background: "#f5f8f3", color: "#163124", textAlign: "left" }}>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Natureza</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Data</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Descrição / Referência</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Categoria</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "right" }}>Montante (MZN)</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "center" }}>Estatuto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLedger.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 32, textAlign: "center", color: "#6a7b70" }}>
+                      Nenhum movimento encontrado para o filtro selecionado.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredLedger.map((item) => (
+                    <tr key={item.id} style={{ borderBottom: "1px solid #edf2e8" }}>
+                      <td style={{ padding: "12px 14px" }}>
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            padding: "3px 8px",
+                            borderRadius: 4,
+                            fontSize: 10,
+                            fontWeight: 700,
+                            background: item.type === "credit" ? "#eaf5ec" : "#fef2f2",
+                            color: item.type === "credit" ? "#197a44" : "#991b1b",
+                          }}
+                        >
+                          {item.type === "credit" ? <ArrowDownRight size={12} /> : <ArrowUpRight size={12} />}
+                          {item.type === "credit" ? "CRÉDITO (+)" : "DÉBITO (-)"}
+                        </span>
+                      </td>
+                      <td style={{ padding: "12px 14px", color: "#374c40", whiteSpace: "nowrap" }}>
+                        {new Date(item.date).toLocaleDateString("pt-MZ")}
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <strong style={{ color: "#192c21", display: "block" }}>{item.description}</strong>
+                        <span style={{ fontSize: 10, fontFamily: "monospace", color: "#6a7b70" }}>
+                          Ref: {item.reference}
+                        </span>
+                        {item.notes && (
+                          <div style={{ fontSize: 11, color: "#6a7b70", marginTop: 2 }}>{item.notes}</div>
+                        )}
+                      </td>
+                      <td style={{ padding: "12px 14px", color: "#54685c" }}>{item.category_label}</td>
+                      <td
+                        style={{
+                          padding: "12px 14px",
+                          textAlign: "right",
+                          fontWeight: 700,
+                          fontSize: 13,
+                          color: item.type === "credit" ? "#075941" : "#991b1b",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {item.type === "credit" ? `+ ${formatMZN(item.amount_mzn)}` : `- ${formatMZN(item.amount_mzn)}`}
+                      </td>
+                      <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            padding: "2px 8px",
+                            borderRadius: 12,
+                            fontSize: 10,
+                            fontWeight: 600,
+                            background:
+                              item.status === "paid" || item.status === "available"
+                                ? "#e9f5ec"
+                                : item.status === "processing"
+                                ? "#fef9e8"
+                                : "#fef2f2",
+                            color:
+                              item.status === "paid" || item.status === "available"
+                                ? "#197a44"
+                                : item.status === "processing"
+                                ? "#8c6000"
+                                : "#991b1b",
+                          }}
+                        >
+                          {item.status === "paid"
+                            ? "Liquidado / Pago"
+                            : item.status === "available"
+                            ? "Disponível"
+                            : item.status === "processing"
+                            ? "Em Processamento"
+                            : "Estornado / Recusado"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {/* Distribution Records Table */}
-      <div
-        style={{
-          background: "#fff",
-          borderRadius: 10,
-          border: "1px solid #dfe6d8",
-          padding: "24px",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-          <div>
-            <h3 style={{ fontSize: 16, margin: 0, color: "#075941", fontWeight: 700 }}>
-              Detalhamento de Direitos Arrecadados por Categoria
-            </h3>
-            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6a7b70" }}>
-              Apuramentos oficiais de execução e radiodifusão em território moçambicano e internacional.
-            </p>
+      {/* TAB 2: CATEGORY BREAKDOWN */}
+      {activeTab === "categories" && (
+        <div
+          style={{
+            background: "#fff",
+            borderRadius: 10,
+            border: "1px solid #dfe6d8",
+            padding: "24px",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+            <div>
+              <h3 style={{ fontSize: 16, margin: 0, color: "#075941", fontWeight: 700 }}>
+                Detalhamento de Direitos Arrecadados por Categoria
+              </h3>
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6a7b70" }}>
+                Apuramentos oficiais de execução e radiodifusão em território moçambicano e internacional.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+              <thead>
+                <tr style={{ background: "#f5f8f3", color: "#163124", textAlign: "left" }}>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Período</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Origem / Emissora</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Categoria de Direitos</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "right" }}>Valor (MZN)</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "center" }}>Estatuto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.map((r) => (
+                  <tr key={r.id} style={{ borderBottom: "1px solid #edf2e8" }}>
+                    <td style={{ padding: "12px 14px", fontWeight: 600, color: "#172d22" }}>{r.period}</td>
+                    <td style={{ padding: "12px 14px", color: "#374c40" }}>{r.source}</td>
+                    <td style={{ padding: "12px 14px", color: "#54685c" }}>{r.category_label}</td>
+                    <td style={{ padding: "12px 14px", textAlign: "right", fontWeight: 700, color: "#075941" }}>
+                      {formatMZN(r.amount_mzn)}
+                    </td>
+                    <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          padding: "2px 8px",
+                          borderRadius: 12,
+                          fontSize: 10,
+                          fontWeight: 600,
+                          background: r.status === "available" ? "#e9f5ec" : "#f1f3ee",
+                          color: r.status === "available" ? "#197a44" : "#627568",
+                        }}
+                      >
+                        {r.status === "available" ? "Disponível" : "Liquidado"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
+      )}
 
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-          <thead>
-            <tr style={{ background: "#f5f8f3", color: "#163124", textAlign: "left" }}>
-              <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Período</th>
-              <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Origem / Emissora</th>
-              <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Categoria de Direitos</th>
-              <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "right" }}>Valor (MZN)</th>
-              <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "center" }}>Estatuto</th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((r) => (
-              <tr key={r.id} style={{ borderBottom: "1px solid #edf2e8" }}>
-                <td style={{ padding: "12px 14px", fontWeight: 600, color: "#172d22" }}>{r.period}</td>
-                <td style={{ padding: "12px 14px", color: "#374c40" }}>{r.source}</td>
-                <td style={{ padding: "12px 14px", color: "#54685c" }}>{r.category_label}</td>
-                <td style={{ padding: "12px 14px", textAlign: "right", fontWeight: 700, color: "#075941" }}>
-                  {formatMZN(r.amount_mzn)}
-                </td>
-                <td style={{ padding: "12px 14px", textAlign: "center" }}>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      padding: "2px 8px",
-                      borderRadius: 12,
-                      fontSize: 10,
-                      fontWeight: 600,
-                      background: r.status === "available" ? "#e9f5ec" : "#f1f3ee",
-                      color: r.status === "available" ? "#197a44" : "#627568",
-                    }}
-                  >
-                    {r.status === "available" ? "Disponível" : "Liquidado"}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Payout Modal */}
+      {/* Payout Request Modal */}
       {isPayoutModalOpen && (
         <div
           style={{
@@ -404,7 +743,7 @@ export function RoyaltiesManager({
               )}
 
               <p style={{ margin: "0 0 16px", color: "#54685c", lineHeight: 1.5 }}>
-                O valor solicitado será creditado via transferência interbancária nacional na conta indicada na sua Ficha de Inscrição Oficial.
+                O valor solicitado será debitado do seu saldo e transferido interbancariamente para a conta oficial indicada na sua Ficha de Inscrição.
               </p>
 
               <div
@@ -416,7 +755,7 @@ export function RoyaltiesManager({
                   marginBottom: 16,
                 }}
               >
-                <div style={{ fontSize: 11, color: "#6a7b70" }}>Dados de Destino:</div>
+                <div style={{ fontSize: 11, color: "#6a7b70" }}>Conta de Destino Homologada:</div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: "#075941", marginTop: 2 }}>
                   {bankInfo.bank_name}
                 </div>
@@ -429,7 +768,7 @@ export function RoyaltiesManager({
               </div>
 
               <label className="ka-field" style={{ marginBottom: 20 }}>
-                Valor a Liquidar (MZN) *
+                Valor a Levantar (MZN) *
                 <input
                   type="number"
                   min={500}
@@ -441,7 +780,7 @@ export function RoyaltiesManager({
                   style={{ fontSize: 16, fontWeight: 700, color: "#075941" }}
                 />
                 <small style={{ color: "#6a7b70" }}>
-                  Máximo disponível: {formatMZN(balance.available_mzn)}
+                  Saldo disponível actual: <strong>{formatMZN(balance.available_mzn)}</strong> (mínimo 500,00 MT)
                 </small>
               </label>
 
@@ -456,10 +795,10 @@ export function RoyaltiesManager({
                 </button>
                 <button
                   type="submit"
-                  disabled={busy || payoutAmount <= 0}
+                  disabled={busy || payoutAmount <= 0 || payoutAmount > balance.available_mzn}
                   className="button button-primary button-sm"
                 >
-                  {busy ? <LoaderCircle className="ka-spin" size={16} /> : "Confirmar Transferência"}
+                  {busy ? <LoaderCircle className="ka-spin" size={16} /> : "Confirmar Solicitação"}
                 </button>
               </div>
             </form>

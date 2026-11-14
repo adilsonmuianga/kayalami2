@@ -50,6 +50,9 @@ interface PayoutAdminItem {
   artistName: string;
   artistId: string;
   ownerId?: string | null;
+  paid_at?: string;
+  receipt_ref?: string;
+  reject_reason?: string;
 }
 
 export function AdminMusicalWorks({ roles }: { roles: string[] }) {
@@ -191,7 +194,12 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
   }
 
   async function handleConfirmPayout(item: PayoutAdminItem) {
-    if (!confirm(`Confirmar que a transferência de ${formatMZN(item.amount)} para o NIB ${item.nib} foi executada?`)) return;
+    const defaultRef = `TRF-${(item.bank_name || "BIM").slice(0, 3).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+    const ref = prompt(
+      `Confirmar que a transferência de ${formatMZN(item.amount)} para o NIB ${item.nib} foi executada.\n\nIndique a referência / comprovativo bancário (opcional):`,
+      defaultRef
+    );
+    if (ref === null) return;
     setBusy(true);
     try {
       const res = await fetch("/api/admin/musical-works", {
@@ -201,10 +209,40 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
           action: "confirm_payout",
           artistId: item.artistId,
           payoutId: item.id,
+          receiptRef: ref.trim() || defaultRef,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao confirmar.");
+      setReviewMsg(data.message);
+      loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Erro ao processar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRejectPayout(item: PayoutAdminItem) {
+    const reason = prompt(
+      `Motivo da recusa para a devolução do montante de ${formatMZN(item.amount)} ao saldo do artista:`,
+      "Dados bancários / NIB inválidos"
+    );
+    if (!reason) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/musical-works", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reject_payout",
+          artistId: item.artistId,
+          payoutId: item.id,
+          rejectReason: reason.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao recusar.");
       setReviewMsg(data.message);
       loadData();
     } catch (err) {
@@ -660,20 +698,58 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                     </td>
                     <td>{new Date(item.requested_at).toLocaleDateString("pt-MZ")}</td>
                     <td>
-                      <span className={`adm-badge ${item.status === "paid" ? "adm-badge-green" : "adm-badge-yellow"}`}>
-                        {item.status === "paid" ? "Transferência Concluída" : "Pendente de Transferência"}
-                      </span>
+                      {item.status === "paid" ? (
+                        <div>
+                          <span className="adm-badge adm-badge-green">Transferência Concluída</span>
+                          {item.receipt_ref && (
+                            <div style={{ fontSize: 10, fontFamily: "monospace", color: "#1b7440", marginTop: 3 }}>
+                              Ref: {item.receipt_ref}
+                            </div>
+                          )}
+                          {item.paid_at && (
+                            <div style={{ fontSize: 10, color: "#6a7b70" }}>
+                              Pago em {new Date(item.paid_at).toLocaleDateString("pt-MZ")}
+                            </div>
+                          )}
+                        </div>
+                      ) : item.status === "rejected" ? (
+                        <div>
+                          <span className="adm-badge" style={{ background: "#fde8e8", color: "#9b1c1c" }}>
+                            Devolvido ao Saldo
+                          </span>
+                          {item.reject_reason && (
+                            <div style={{ fontSize: 10, color: "#9b1c1c", marginTop: 3 }}>
+                              {item.reject_reason}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="adm-badge adm-badge-yellow">Pendente de Transferência</span>
+                      )}
                     </td>
                     <td style={{ textAlign: "right" }}>
-                      {canPublish && item.status !== "paid" && (
-                        <button
-                          type="button"
-                          className="adm-button adm-button-sm adm-button-primary"
-                          onClick={() => handleConfirmPayout(item)}
-                          disabled={busy}
-                        >
-                          <Check size={14} /> Confirmar Pagamento
-                        </button>
+                      {canPublish && item.status !== "paid" && item.status !== "rejected" && (
+                        <div style={{ display: "inline-flex", gap: 6 }}>
+                          <button
+                            type="button"
+                            className="adm-button adm-button-sm adm-button-primary"
+                            onClick={() => handleConfirmPayout(item)}
+                            disabled={busy}
+                            title="Confirmar transferência e deduzir do saldo do artista"
+                          >
+                            <Check size={14} /> Confirmar Pagamento
+                          </button>
+                          <button
+                            type="button"
+                            className="adm-button adm-button-sm"
+                            style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca" }}
+                            onClick={() => handleRejectPayout(item)}
+                            disabled={busy}
+                            title="Recusar e devolver o montante ao saldo disponível do artista"
+                          >
+                            Recusar / Devolver
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>

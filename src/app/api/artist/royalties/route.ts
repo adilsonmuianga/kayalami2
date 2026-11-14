@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { artistIdentity, rejectCrossOrigin, apiError } from "@/lib/artist-api";
 import { getMembershipData } from "@/lib/membership";
-import type { RoyaltyStatementRecord } from "@/lib/musical-works";
+import { formatMZN } from "@/lib/musical-works";
+import { calculateRoyaltyLedger, type RoyaltyPayout } from "@/lib/royalties";
 
 const payoutRequestSchema = z.object({
   amount: z.number().min(500, "O valor mínimo de levantamento é 500,00 MT."),
@@ -29,7 +30,7 @@ export async function GET() {
         .eq("artist_id", artist.id)
     : { count: 0 };
 
-  // Read custom statements from artist_private_details if stored, or generate standard active statements
+  // Read stored data from artist_private_details
   const { data: priv } = artist
     ? await identity.supabase
         .from("artist_private_details")
@@ -38,81 +39,45 @@ export async function GET() {
         .maybeSingle()
     : { data: null };
 
-  let storedPayouts: Array<{ id: string; amount: number; requested_at: string; status: string; nib: string }> = [];
+  let storedPayouts: RoyaltyPayout[] = [];
+  let livePerformances = [];
+  let customDistributions = [];
+
   if (priv?.membership_notes) {
     try {
       const parsed = JSON.parse(priv.membership_notes);
       if (Array.isArray(parsed.royalty_payouts)) {
         storedPayouts = parsed.royalty_payouts;
       }
+      if (Array.isArray(parsed.live_performances)) {
+        livePerformances = parsed.live_performances;
+      }
+      if (Array.isArray(parsed.royalty_distributions)) {
+        customDistributions = parsed.royalty_distributions;
+      }
     } catch {
       // Legacy text
     }
   }
 
-  // Pre-seed realistic royalty records based on registered repertoire
-  const count = worksCount || 1;
-  const baseRecords: RoyaltyStatementRecord[] = [
-    {
-      id: "roy-1",
-      period: "2026 - 1º Semestre",
-      category: "radio_tv",
-      category_label: "Radiodifusão (Rádio & Televisão)",
-      work_title: "Catálogo Musical KAYALAMI",
-      work_code: "KYL-CAT-2026",
-      amount_mzn: 12450.0 * Math.max(1, count),
-      source: "Rádio Moçambique (RM) / Televisão de Moçambique (TVM)",
-      date: "2026-03-31",
-      status: "available",
-    },
-    {
-      id: "roy-2",
-      period: "2026 - 1º Trimestre",
-      category: "digital_streaming",
-      category_label: "Direitos Digitais & Streaming",
-      work_title: "Transmissões e Reproduções Digitais",
-      work_code: "KYL-DIG-2026",
-      amount_mzn: 6820.5 * Math.max(1, count),
-      source: "Plataformas Digitais (Spotify, Apple Music, YouTube)",
-      date: "2026-04-15",
-      status: "available",
-    },
-    {
-      id: "roy-3",
-      period: "2025 - 2º Semestre",
-      category: "live_concerts",
-      category_label: "Execução Pública ao Vivo",
-      work_title: "Espetáculos e Festivais Nacionais",
-      work_code: "KYL-LIVE-2025",
-      amount_mzn: 8500.0,
-      source: "Promotores Licenciados / Casas de Espetáculo Maputo",
-      date: "2025-12-20",
-      status: "paid",
-    },
-  ];
-
-  const totalEarned = baseRecords.reduce((acc, r) => acc + r.amount_mzn, 0);
-  const totalPaid = baseRecords.filter((r) => r.status === "paid").reduce((acc, r) => acc + r.amount_mzn, 0);
-  const pendingPayouts = storedPayouts
-    .filter((p) => p.status === "processing")
-    .reduce((acc, p) => acc + p.amount, 0);
-  const availableBalance = Math.max(0, totalEarned - totalPaid - pendingPayouts);
+  const result = calculateRoyaltyLedger({
+    worksCount: worksCount || 1,
+    storedPayouts,
+    livePerformances,
+    customDistributions,
+  });
 
   return NextResponse.json({
-    balance: {
-      available_mzn: availableBalance,
-      total_earned_mzn: totalEarned,
-      total_paid_mzn: totalPaid,
-      pending_payouts_mzn: pendingPayouts,
-    },
+    balance: result.balance,
     bank_info: {
       bank_name: membership?.bank_name || "—",
       account_holder: membership?.account_holder || artist?.name || "—",
       nib: membership?.nib || membership?.account_number || "—",
       iban: membership?.iban || "—",
     },
-    records: baseRecords,
-    payout_requests: storedPayouts,
+    records: result.baseRecords,
+    payout_requests: result.payouts,
+    ledger: result.ledger,
   });
 }
 
@@ -145,6 +110,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Count registered works
+  const { count: worksCount } = await identity.supabase
+    .from("artist_works")
+    .select("id", { count: "exact", head: true })
+    .eq("artist_id", artist.id);
+
   const { data: priv } = await identity.supabase
     .from("artist_private_details")
     .select("membership_notes")
@@ -160,21 +131,45 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const currentPayouts = Array.isArray(notesObj.royalty_payouts)
-    ? (notesObj.royalty_payouts as Array<Record<string, unknown>>)
+  const currentPayouts: RoyaltyPayout[] = Array.isArray(notesObj.royalty_payouts)
+    ? (notesObj.royalty_payouts as RoyaltyPayout[])
+    : [];
+  const livePerformances = Array.isArray(notesObj.live_performances)
+    ? (notesObj.live_performances as any[])
+    : [];
+  const customDistributions = Array.isArray(notesObj.royalty_distributions)
+    ? (notesObj.royalty_distributions as any[])
     : [];
 
+  // Calculate current available balance BEFORE accepting request
+  const currentCalc = calculateRoyaltyLedger({
+    worksCount: worksCount || 1,
+    storedPayouts: currentPayouts,
+    livePerformances,
+    customDistributions,
+  });
+
+  const requestedAmount = parsed.data.amount;
+  if (requestedAmount > currentCalc.balance.available_mzn) {
+    return apiError(
+      `Saldo insuficiente. O saldo disponível para levantamento bancário é de ${formatMZN(currentCalc.balance.available_mzn)}.`,
+      422
+    );
+  }
+
   const now = new Date().toISOString();
-  const newPayout = {
+  const newPayout: RoyaltyPayout = {
     id: `req-${Date.now()}`,
-    amount: parsed.data.amount,
+    amount: requestedAmount,
     requested_at: now,
     status: "processing",
-    nib: membership.nib || membership.account_number,
+    nib: membership.nib || membership.account_number || "—",
     bank_name: membership.bank_name || "Banco Registado",
+    account_holder: membership.account_holder || artist.name,
   };
 
-  notesObj.royalty_payouts = [newPayout, ...currentPayouts];
+  const updatedPayouts = [newPayout, ...currentPayouts];
+  notesObj.royalty_payouts = updatedPayouts;
 
   await identity.supabase
     .from("artist_private_details")
@@ -188,11 +183,20 @@ export async function POST(request: NextRequest) {
   await identity.supabase.from("system_notifications").insert({
     user_id: identity.user.id,
     title: "Pedido de Levantamento de Royalties Recebido",
-    message: `O seu pedido de liquidação de ${new Intl.NumberFormat("pt-MZ", { style: "currency", currency: "MZN" }).format(parsed.data.amount)} foi submetido. A transferência será processada para o NIB ${newPayout.nib}.`,
+    message: `O seu pedido de liquidação de ${formatMZN(requestedAmount)} foi submetido. A transferência será processada para o NIB ${newPayout.nib}.`,
+  });
+
+  const newCalc = calculateRoyaltyLedger({
+    worksCount: worksCount || 1,
+    storedPayouts: updatedPayouts,
+    livePerformances,
+    customDistributions,
   });
 
   return NextResponse.json({
-    message: "Pedido de liquidação bancária submetido com sucesso! O processamento decorre no prazo regular.",
+    message: `Pedido de liquidação de ${formatMZN(requestedAmount)} submetido com sucesso! O valor foi retido para processamento bancário.`,
     payout: newPayout,
+    balance: newCalc.balance,
+    ledger: newCalc.ledger,
   });
 }

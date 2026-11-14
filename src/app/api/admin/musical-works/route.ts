@@ -7,12 +7,13 @@ import {
   parseWorkMetadata,
   serializeWorkMetadata,
   generateWorkRegistrationCode,
+  formatMZN,
   type MusicalWorkMetadata,
 } from "@/lib/musical-works";
 
 const reviewActionSchema = z.object({
   workId: z.string().optional(),
-  action: z.enum(["approve", "request_changes", "archive", "liquidate_concert", "confirm_payout"]),
+  action: z.enum(["approve", "request_changes", "archive", "liquidate_concert", "confirm_payout", "reject_payout"]),
   iswc: z.string().trim().optional(),
   registrationCode: z.string().trim().optional(),
   reviewNotes: z.string().trim().max(2000).optional(),
@@ -20,6 +21,8 @@ const reviewActionSchema = z.object({
   performanceId: z.string().optional(),
   payoutId: z.string().optional(),
   royaltiesAmount: z.number().optional(),
+  receiptRef: z.string().trim().optional(),
+  rejectReason: z.string().trim().max(500).optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -289,13 +292,18 @@ export async function POST(request: NextRequest) {
 
     const notesObj = JSON.parse(priv.membership_notes);
     if (Array.isArray(notesObj.royalty_payouts)) {
+      let paidPayout: Record<string, unknown> | null = null;
+      const ref = parsed.data.receiptRef || `TRF-KYL-${Date.now().toString(36).toUpperCase()}`;
+
       notesObj.royalty_payouts = notesObj.royalty_payouts.map((p: Record<string, unknown>) => {
         if (p.id === payoutId) {
-          return {
+          paidPayout = {
             ...p,
             status: "paid",
             paid_at: new Date().toISOString(),
+            receipt_ref: ref,
           };
+          return paidPayout;
         }
         return p;
       });
@@ -307,15 +315,70 @@ export async function POST(request: NextRequest) {
 
       const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).single();
       if (art?.owner_id) {
+        const amountStr = paidPayout ? formatMZN(Number((paidPayout as any).amount) || 0) : "";
+        const nibStr = paidPayout ? (paidPayout as any).nib : "";
         await supabase.from("system_notifications").insert({
           user_id: art.owner_id,
           title: "Transferência Bancária de Royalties Confirmada!",
-          message: `A sua transferência de royalties foi confirmada e processada para o seu NIB. O comprovativo está disponível no seu extrato.`,
+          message: `A sua transferência de royalties no valor de ${amountStr} foi executada para o NIB ${nibStr}. Referência bancária: ${ref}. O seu saldo foi devidamente liquidado.`,
         });
       }
 
       revalidatePath("/artista/royalties");
-      return NextResponse.json({ message: "Transferência bancária confirmada com sucesso!" });
+      return NextResponse.json({ message: "Transferência bancária confirmada com sucesso! O valor foi deduzido do saldo do artista." });
+    }
+  }
+
+  if (action === "reject_payout") {
+    if (!artistId || !payoutId) {
+      return NextResponse.json({ error: "Identificadores de liquidação em falta." }, { status: 400 });
+    }
+
+    const { data: priv } = await supabase
+      .from("artist_private_details")
+      .select("membership_notes")
+      .eq("artist_id", artistId)
+      .maybeSingle();
+
+    if (!priv?.membership_notes) {
+      return NextResponse.json({ error: "Registo não encontrado." }, { status: 404 });
+    }
+
+    const notesObj = JSON.parse(priv.membership_notes);
+    if (Array.isArray(notesObj.royalty_payouts)) {
+      let rejectedPayout: Record<string, unknown> | null = null;
+      const reason = parsed.data.rejectReason || "Dados bancários não validados ou insuficientes.";
+
+      notesObj.royalty_payouts = notesObj.royalty_payouts.map((p: Record<string, unknown>) => {
+        if (p.id === payoutId) {
+          rejectedPayout = {
+            ...p,
+            status: "rejected",
+            rejected_at: new Date().toISOString(),
+            reject_reason: reason,
+          };
+          return rejectedPayout;
+        }
+        return p;
+      });
+
+      await supabase
+        .from("artist_private_details")
+        .update({ membership_notes: JSON.stringify(notesObj) })
+        .eq("artist_id", artistId);
+
+      const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).single();
+      if (art?.owner_id) {
+        const amountStr = rejectedPayout ? formatMZN(Number((rejectedPayout as any).amount) || 0) : "";
+        await supabase.from("system_notifications").insert({
+          user_id: art.owner_id,
+          title: "Transferência de Royalties Devolvida ao Saldo",
+          message: `O seu pedido de levantamento de ${amountStr} não pôde ser transferido (${reason}). O montante foi totalmente reposto no seu saldo disponível para nova solicitação.`,
+        });
+      }
+
+      revalidatePath("/artista/royalties");
+      return NextResponse.json({ message: "Transferência recusada e montante devolvido ao saldo disponível do artista." });
     }
   }
 
