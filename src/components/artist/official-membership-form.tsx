@@ -172,8 +172,8 @@ export function OfficialMembershipForm({
           </div>
         </section>
 
-        {/* 3. DADOS BANCÁRIOS */}
-        <section className="ka-doc-section">
+        {/* 3. DADOS BANCÁRIOS (Flows cleanly onto Page 2 on Print) */}
+        <section className="ka-doc-section ka-page-break-before">
           <h2 className="ka-doc-sec-title">3. DADOS BANCÁRIOS E FINANCEIROS PARA ROYALTIES</h2>
           <div className="ka-doc-grid-2">
             <div>
@@ -243,7 +243,7 @@ export function OfficialMembershipForm({
             <p>Hash de Segurança: {docRef}</p>
           </div>
           <div className="ka-doc-footer-meta">
-            <span>Página 1 de 1</span>
+            <span>Ficha Oficial Certificada</span>
             <span>Sistema Central de Registo Musical</span>
           </div>
         </div>

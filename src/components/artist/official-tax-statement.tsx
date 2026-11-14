@@ -222,7 +222,7 @@ export function OfficialTaxStatement({
             <p>Hash Fiscal: {docRef}</p>
           </div>
           <div className="ka-doc-footer-meta">
-            <span>Página 1 de 1</span>
+            <span>Declaração Anual de Retenção na Fonte (Artigo 65º CIRPS)</span>
             <span>Sistema Central de Fiscalidade Musical</span>
           </div>
         </div>

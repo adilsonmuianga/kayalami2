@@ -435,6 +435,7 @@ export function ApprovedMembershipView({
       {/* Official PDF Modal */}
       {showPdfModal && (
         <div
+          className="ka-modal-overlay ka-print-wrapper ka-membership-modal-overlay"
           style={{
             position: "fixed",
             inset: 0,
@@ -449,6 +450,7 @@ export function ApprovedMembershipView({
           }}
         >
           <div
+            className="ka-modal-content ka-print-modal-content ka-membership-modal-content"
             style={{
               width: "100%",
               maxWidth: 860,

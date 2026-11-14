@@ -379,11 +379,21 @@
     print-color-adjust: exact !important;
   }
 
+  html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+
+  @page {
+    margin: 10mm 12mm 12mm 12mm;
+    size: A4 portrait;
   }
 
   /* Hide navigation, sidebar, portal chrome, admin chrome, actions */
@@ -404,44 +414,62 @@
     display: none !important;
   }
 
-  .ka-portal,
-  .ka-portal-main,
-  .ka-portal-content {
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  /* Support Printing from Inside Admin Modal */
-  .ka-membership-modal-overlay {
+  /* Support Printing from Inside ANY Modal (Overlay and Content) */
+  .ka-print-wrapper,
+  .ka-modal-overlay,
+  .ka-membership-modal-overlay,
+  div[style*="position: fixed"],
+  div[style*="position:fixed"] {
     position: static !important;
+    inset: auto !important;
     background: transparent !important;
     backdrop-filter: none !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
     overflow: visible !important;
     display: block !important;
     z-index: auto !important;
+    box-shadow: none !important;
   }
 
-  .ka-membership-modal-content {
+  .ka-print-modal-content,
+  .ka-modal-content,
+  .ka-membership-modal-content,
+  div[style*="max-height"],
+  div[style*="maxHeight"],
+  div[style*="overflow-y: auto"],
+  div[style*="overflowY: auto"],
+  div[style*="overflow: hidden"] {
     position: static !important;
     background: transparent !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     max-width: 100% !important;
     max-height: none !important;
     width: 100% !important;
     height: auto !important;
+    min-height: auto !important;
     overflow: visible !important;
     display: block !important;
+  }
+
+  .ka-portal,
+  .ka-portal-main,
+  .ka-portal-content,
+  .ka-statement-wrapper {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
   .ka-printable-document {
@@ -451,6 +479,50 @@
     margin: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Anti-slice: Never slice sections, tables, rows, or signatures mid-page */
+  .ka-statement-section,
+  .ka-doc-section,
+  .ka-doc-card,
+  .ka-doc-table,
+  .ka-doc-table tr,
+  .ka-doc-summary-box,
+  .ka-doc-attestation,
+  .ka-doc-footer,
+  .ka-cert-section,
+  .ka-cert-box,
+  .ka-cert-signatures,
+  table,
+  tr,
+  fieldset {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  /* Keep titles attached to their sections */
+  h1, h2, h3, h4, .ka-doc-sec-title {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  /* Controlled page break utility for clean 2-page documents */
+  .ka-page-break-before {
+    break-before: page !important;
+    page-break-before: always !important;
+    margin-top: 10mm !important;
   }
 
   /* Ensure Document Header, Logo and Footer are strictly visible in print/PDF */
@@ -476,8 +548,8 @@
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
-    max-height: 60px !important;
-    height: 60px !important;
+    max-height: 56px !important;
+    height: 56px !important;
     width: auto !important;
     object-fit: contain !important;
   }
@@ -488,13 +560,8 @@
     opacity: 1 !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-top: 32px !important;
-    padding-top: 14px !important;
+    margin-top: 28px !important;
+    padding-top: 12px !important;
     border-top: 1px solid #d4ded8 !important;
-  }
-
-  @page {
-    margin: 1.2cm;
-    size: A4 portrait;
   }
 }

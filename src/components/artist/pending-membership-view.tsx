@@ -376,7 +376,7 @@ export function PendingMembershipView({
       {/* Official KAYALAMI PDF Modal */}
       {showPdfModal && (
         <div
-          className="ka-membership-modal-overlay"
+          className="ka-modal-overlay ka-print-wrapper ka-membership-modal-overlay"
           style={{
             position: "fixed",
             inset: 0,
@@ -391,7 +391,7 @@ export function PendingMembershipView({
           onClick={() => setShowPdfModal(false)}
         >
           <div
-            className="ka-membership-modal-content"
+            className="ka-modal-content ka-print-modal-content ka-membership-modal-content"
             style={{
               background: "#fff",
               borderRadius: "8px",

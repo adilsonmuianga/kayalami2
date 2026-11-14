@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import {
   Printer,
   X,
@@ -17,6 +16,7 @@ import "./official-statement.css";
 import type { MusicalWorkMetadata } from "@/lib/musical-works";
 import { formatMZN, generateWorkRegistrationCode } from "@/lib/musical-works";
 import { InstitutionalQrCode } from "@/components/common/institutional-qr-code";
+import { KAYALAMI_OFFICIAL_LOGO_BASE64 } from "@/lib/logo-data";
 
 interface OfficialWorkCertificateProps {
   work: MusicalWorkMetadata;
@@ -51,6 +51,7 @@ export function OfficialWorkCertificate({
 
   return (
     <div
+      className="ka-modal-overlay ka-print-wrapper ka-membership-modal-overlay"
       style={{
         position: "fixed",
         inset: 0,
@@ -65,9 +66,10 @@ export function OfficialWorkCertificate({
       }}
     >
       <div
+        className="ka-modal-content ka-print-modal-content ka-membership-modal-content"
         style={{
           width: "100%",
-          maxWidth: 820,
+          maxWidth: 860,
           background: "#fff",
           borderRadius: 12,
           boxShadow: "0 25px 60px rgba(0,0,0,0.35)",
@@ -134,6 +136,8 @@ export function OfficialWorkCertificate({
 
         {/* Printable Certificate Sheet */}
         <div
+          className="ka-printable-document"
+          id="official-work-certificate-document"
           style={{
             padding: "40px 48px",
             overflowY: "auto",
@@ -145,6 +149,7 @@ export function OfficialWorkCertificate({
         >
           {/* Header */}
           <div
+            className="ka-doc-header"
             style={{
               display: "flex",
               alignItems: "center",
@@ -154,27 +159,46 @@ export function OfficialWorkCertificate({
               marginBottom: 24,
             }}
           >
-            <div>
-              <Image
-                src="/images/logo.png"
+            <div className="ka-doc-brand" style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <img
+                src={KAYALAMI_OFFICIAL_LOGO_BASE64}
                 alt="KAYALAMI - Associação de Artistas de Moçambique"
-                width={190}
-                height={62}
-                style={{ objectFit: "contain", height: "auto" }}
-                priority
+                width={180}
+                height={58}
+                style={{ objectFit: "contain", height: 58, width: "auto" }}
+                loading="eager"
+                decoding="sync"
               />
-              <p
-                style={{
-                  fontSize: 10,
-                  letterSpacing: "0.12em",
-                  textTransform: "uppercase",
-                  color: "#075941",
-                  fontWeight: 700,
-                  margin: "6px 0 0",
-                }}
-              >
-                Sociedade de Gestão Colectiva e Protecção de Direitos Musicais
-              </p>
+              <div>
+                <p
+                  className="ka-doc-inst-title"
+                  style={{
+                    fontSize: 12,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    color: "#075941",
+                    fontWeight: 800,
+                    margin: 0,
+                  }}
+                >
+                  KAYALAMI · Moçambique
+                </p>
+                <p
+                  style={{
+                    fontSize: 10,
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                    color: "#2c3e35",
+                    fontWeight: 700,
+                    margin: "2px 0 0",
+                  }}
+                >
+                  Sociedade de Gestão Colectiva e Protecção de Direitos Musicais
+                </p>
+                <p style={{ fontSize: 9, color: "#697d73", margin: "2px 0 0" }}>
+                  Av. Mao Tsé Tung, Maputo · Registo Geral de Obras Protegidas
+                </p>
+              </div>
             </div>
 
             <div style={{ textAlign: "right" }}>
@@ -392,10 +416,70 @@ export function OfficialWorkCertificate({
                 </div>
               )}
             </div>
+
+            {work.musicians && work.musicians.length > 0 && (
+              <div style={{ marginTop: 14 }}>
+                <span style={{ fontSize: 11, color: "#6f7e73", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700, display: "block", marginBottom: 6 }}>
+                  Músicos Executantes & Instrumentistas de Sessão:
+                </span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {work.musicians.map((m) => (
+                    <span
+                      key={m.id}
+                      style={{
+                        fontSize: 11,
+                        background: "#edf5ea",
+                        border: "1px solid #c9dec5",
+                        borderRadius: 4,
+                        padding: "3px 8px",
+                        color: "#163124",
+                      }}
+                    >
+                      <strong>{m.name}</strong> ({m.instrument}){m.is_guest ? " · Convidado" : ""}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
+
+          {/* Lyrics / Registered Poetry Section */}
+          {work.lyrics_text && work.lyrics_text.trim().length > 0 && (
+            <div className="ka-doc-section" style={{ marginBottom: 28 }}>
+              <h3
+                style={{
+                  fontSize: 13,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  color: "#075941",
+                  margin: "0 0 10px",
+                  borderBottom: "1px solid #e1e8db",
+                  paddingBottom: 4,
+                }}
+              >
+                Letra Oficial Catalogada / Registo Poético
+              </h3>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontFamily: "monospace",
+                  whiteSpace: "pre-wrap",
+                  background: "#fbfcf9",
+                  border: "1px solid #e5ede0",
+                  borderRadius: 6,
+                  padding: "12px 16px",
+                  lineHeight: 1.6,
+                  color: "#28382f",
+                }}
+              >
+                {work.lyrics_text}
+              </div>
+            </div>
+          )}
 
           {/* Signatures & Seal */}
           <div
+            className="ka-doc-footer"
             style={{
               display: "flex",
               alignItems: "flex-end",

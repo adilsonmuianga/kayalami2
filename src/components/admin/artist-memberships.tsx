@@ -344,7 +344,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
       {/* Official KAYALAMI PDF Printable Modal */}
       {modalItem && modalItem.membership && (
         <div
-          className="ka-membership-modal-overlay"
+          className="ka-modal-overlay ka-print-wrapper ka-membership-modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -358,7 +358,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           }}
         >
           <div
-            className="ka-membership-modal-content"
+            className="ka-modal-content ka-print-modal-content ka-membership-modal-content"
             style={{
               background: '#fff',
               borderRadius: '8px',
