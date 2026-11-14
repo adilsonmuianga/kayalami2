@@ -67,6 +67,8 @@ export function WorkRegistrationModal({
             role_label: "Compositor",
             society: "KAYALAMI",
             share_percentage: 50,
+            signature_status: "signed",
+            signed_at: new Date().toISOString(),
           },
           {
             id: "2",
@@ -75,6 +77,8 @@ export function WorkRegistrationModal({
             role_label: "Letrista",
             society: "KAYALAMI",
             share_percentage: 50,
+            signature_status: "signed",
+            signed_at: new Date().toISOString(),
           },
         ]
   );
@@ -101,6 +105,8 @@ export function WorkRegistrationModal({
         role: "author",
         society: "KAYALAMI",
         share_percentage: 0,
+        signature_status: "pending",
+        email: "",
       },
     ]);
   }
@@ -402,85 +408,134 @@ export function WorkRegistrationModal({
                 <div
                   key={s.id}
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "1.8fr 1.4fr 1fr 100px 36px",
-                    gap: 10,
-                    alignItems: "center",
                     background: "#fbfcf9",
-                    padding: "10px 14px",
+                    padding: "12px 14px",
                     borderRadius: 6,
                     border: "1px solid #dfe5d8",
                   }}
                 >
-                  <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                    <span style={{ fontSize: 10, color: "#697a6f" }}>Nome do Titular *</span>
-                    <input
-                      type="text"
-                      placeholder="Nome civil do autor/compositor"
-                      value={s.name}
-                      onChange={(e) => updateSplitRow(s.id, { name: e.target.value })}
-                      disabled={busy}
-                      style={{ fontSize: 12, height: 34 }}
-                    />
-                  </label>
-
-                  <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                    <span style={{ fontSize: 10, color: "#697a6f" }}>Papel Musical *</span>
-                    <select
-                      value={s.role}
-                      onChange={(e) => updateSplitRow(s.id, { role: e.target.value as SplitRole })}
-                      disabled={busy}
-                      style={{ fontSize: 12, height: 34 }}
-                    >
-                      {SPLIT_ROLES.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                    <span style={{ fontSize: 10, color: "#697a6f" }}>Sociedade Gestão</span>
-                    <input
-                      type="text"
-                      placeholder="KAYALAMI, SAMRO, SPA..."
-                      value={s.society || ""}
-                      onChange={(e) => updateSplitRow(s.id, { society: e.target.value })}
-                      disabled={busy}
-                      style={{ fontSize: 12, height: 34 }}
-                    />
-                  </label>
-
-                  <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                    <span style={{ fontSize: 10, color: "#697a6f" }}>Quota (%) *</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={s.share_percentage}
-                      onChange={(e) => updateSplitRow(s.id, { share_percentage: Number(e.target.value) })}
-                      disabled={busy}
-                      style={{ fontSize: 12, height: 34, textAlign: "right", fontWeight: 700 }}
-                    />
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() => removeSplitRow(s.id)}
-                    disabled={splits.length <= 1 || busy}
-                    title="Remover titular"
+                  <div
                     style={{
-                      marginTop: 16,
-                      background: "transparent",
-                      border: "none",
-                      color: splits.length <= 1 ? "#ccc" : "#a92f29",
-                      cursor: splits.length <= 1 ? "not-allowed" : "pointer",
-                      padding: 4,
+                      display: "grid",
+                      gridTemplateColumns: "1.8fr 1.4fr 1fr 100px 36px",
+                      gap: 10,
+                      alignItems: "center",
                     }}
                   >
-                    <Trash2 size={16} />
-                  </button>
+                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span style={{ fontSize: 10, color: "#697a6f" }}>Nome do Titular *</span>
+                      <input
+                        type="text"
+                        placeholder="Nome civil do autor/compositor"
+                        value={s.name}
+                        onChange={(e) => updateSplitRow(s.id, { name: e.target.value })}
+                        disabled={busy}
+                        style={{ fontSize: 12, height: 34 }}
+                      />
+                    </label>
+
+                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span style={{ fontSize: 10, color: "#697a6f" }}>Papel Musical *</span>
+                      <select
+                        value={s.role}
+                        onChange={(e) => updateSplitRow(s.id, { role: e.target.value as SplitRole })}
+                        disabled={busy}
+                        style={{ fontSize: 12, height: 34 }}
+                      >
+                        {SPLIT_ROLES.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span style={{ fontSize: 10, color: "#697a6f" }}>Sociedade Gestão</span>
+                      <input
+                        type="text"
+                        placeholder="KAYALAMI, SAMRO, SPA..."
+                        value={s.society || ""}
+                        onChange={(e) => updateSplitRow(s.id, { society: e.target.value })}
+                        disabled={busy}
+                        style={{ fontSize: 12, height: 34 }}
+                      />
+                    </label>
+
+                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span style={{ fontSize: 10, color: "#697a6f" }}>Quota (%) *</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={s.share_percentage}
+                        onChange={(e) => updateSplitRow(s.id, { share_percentage: Number(e.target.value) })}
+                        disabled={busy}
+                        style={{ fontSize: 12, height: 34, textAlign: "right", fontWeight: 700 }}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => removeSplitRow(s.id)}
+                      disabled={splits.length <= 1 || busy}
+                      title="Remover titular"
+                      style={{
+                        marginTop: 16,
+                        background: "transparent",
+                        border: "none",
+                        color: splits.length <= 1 ? "#ccc" : "#a92f29",
+                        cursor: splits.length <= 1 ? "not-allowed" : "pointer",
+                        padding: 4,
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+
+                  {/* Co-author Email & Digital Split Agreement Status */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1.5fr 1fr",
+                      gap: 12,
+                      marginTop: 8,
+                      paddingTop: 8,
+                      borderTop: "1px dashed #e2e8dc",
+                    }}
+                  >
+                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span style={{ fontSize: 10, color: "#697a6f" }}>
+                        Email / Contacto do Co-autor (para validação do Split Sheet digital)
+                      </span>
+                      <input
+                        type="email"
+                        placeholder="coautor@exemplo.com"
+                        value={s.email || ""}
+                        onChange={(e) => updateSplitRow(s.id, { email: e.target.value })}
+                        disabled={busy}
+                        style={{ fontSize: 11, height: 30 }}
+                      />
+                    </label>
+
+                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span style={{ fontSize: 10, color: "#697a6f" }}>Assinatura do Acordo Digital</span>
+                      <select
+                        value={s.signature_status || "signed"}
+                        onChange={(e) =>
+                          updateSplitRow(s.id, {
+                            signature_status: e.target.value as any,
+                            signed_at: e.target.value === "signed" ? new Date().toISOString() : undefined,
+                          })
+                        }
+                        disabled={busy}
+                        style={{ fontSize: 11, height: 30 }}
+                      >
+                        <option value="signed">Assinado pelo Autor / Acordo Válido</option>
+                        <option value="pending">Aguardando Validação do Co-autor</option>
+                      </select>
+                    </label>
+                  </div>
                 </div>
               ))}
             </div>

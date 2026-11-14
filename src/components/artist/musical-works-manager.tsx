@@ -80,6 +80,34 @@ export function MusicalWorksManager({
     return true;
   });
 
+  async function handleSignSplit(workId: string, splitId: string) {
+    if (!confirm("Confirmar a assinatura e ratificação digital dos direitos deste titular na obra?")) return;
+    try {
+      const res = await fetch("/api/artist/musical-works", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workId, splitId }),
+      });
+      if (res.ok) {
+        setWorks((prev) =>
+          prev.map((w) => {
+            if (w.id === workId) {
+              return {
+                ...w,
+                splits: w.splits.map((s) =>
+                  s.id === splitId ? { ...s, signature_status: "signed", signed_at: new Date().toISOString() } : s
+                ),
+              };
+            }
+            return w;
+          })
+        );
+      }
+    } catch {
+      alert("Erro ao assinar split.");
+    }
+  }
+
   const registeredCount = works.filter((w) => w.status === "registered").length;
   const underReviewCount = works.filter((w) => w.status === "submitted" || w.status === "under_review").length;
   const changesCount = works.filter((w) => w.status === "changes_requested").length;
@@ -492,27 +520,62 @@ export function MusicalWorksManager({
                     Partilha de Direitos (Split Sheet)
                   </span>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {work.splits.map((s, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          padding: "4px 10px",
-                          borderRadius: 6,
-                          background: "#f7faf5",
-                          border: "1px solid #dfe5d8",
-                          fontSize: 11,
-                        }}
-                      >
-                        <strong>{s.name}</strong>
-                        <span style={{ color: "#697b6f" }}>
-                          ({s.role === "author" ? "Letra" : s.role === "composer" ? "Música" : s.role}):
-                        </span>
-                        <span style={{ fontWeight: 700, color: "#075941" }}>{s.share_percentage}%</span>
-                      </div>
-                    ))}
+                    {work.splits.map((s, idx) => {
+                      const isSigned = s.signature_status === "signed" || !s.signature_status;
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "4px 10px",
+                            borderRadius: 6,
+                            background: isSigned ? "#f7faf5" : "#fefbf2",
+                            border: `1px solid ${isSigned ? "#dfe5d8" : "#f2dfa2"}`,
+                            fontSize: 11,
+                          }}
+                        >
+                          <strong>{s.name}</strong>
+                          <span style={{ color: "#697b6f" }}>
+                            ({s.role === "author" ? "Letra" : s.role === "composer" ? "Música" : s.role}):
+                          </span>
+                          <span style={{ fontWeight: 700, color: "#075941" }}>{s.share_percentage}%</span>
+                          {isSigned ? (
+                            <span
+                              style={{
+                                color: "#197a44",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 2,
+                                fontSize: 10,
+                                fontWeight: 600,
+                              }}
+                            >
+                              <CheckCircle2 size={12} /> Assinado
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => work.id && handleSignSplit(work.id, s.id)}
+                              style={{
+                                background: "#fff",
+                                border: "1px solid #d4a72c",
+                                color: "#876000",
+                                borderRadius: 4,
+                                padding: "1px 6px",
+                                fontSize: 10,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                              title="Ratificar assinatura digital do split"
+                            >
+                              ✍️ Assinar Split
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 

@@ -13,7 +13,17 @@ import {
 
 const reviewActionSchema = z.object({
   workId: z.string().optional(),
-  action: z.enum(["approve", "request_changes", "archive", "liquidate_concert", "confirm_payout", "reject_payout"]),
+  action: z.enum([
+    "approve",
+    "request_changes",
+    "archive",
+    "liquidate_concert",
+    "request_concert_changes",
+    "confirm_payout",
+    "reject_payout",
+    "distribute_royalties",
+    "sign_split_sheet",
+  ]),
   iswc: z.string().trim().optional(),
   registrationCode: z.string().trim().optional(),
   reviewNotes: z.string().trim().max(2000).optional(),
@@ -23,6 +33,11 @@ const reviewActionSchema = z.object({
   royaltiesAmount: z.number().optional(),
   receiptRef: z.string().trim().optional(),
   rejectReason: z.string().trim().max(500).optional(),
+  distributionTitle: z.string().trim().optional(),
+  distributionPeriod: z.string().trim().optional(),
+  distributionCategory: z.string().trim().optional(),
+  distributionSource: z.string().trim().optional(),
+  splitId: z.string().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -117,6 +132,14 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({ data: allPayouts });
+  }
+
+  if (type === "artists") {
+    const { data: artists } = await supabase
+      .from("artists")
+      .select("id, name, slug, owner_id")
+      .order("name", { ascending: true });
+    return NextResponse.json({ data: artists || [] });
   }
 
   const { data: rows, error } = await supabase
@@ -275,6 +298,55 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  if (action === "request_concert_changes") {
+    if (!artistId || !performanceId) {
+      return NextResponse.json({ error: "Identificadores do concerto em falta." }, { status: 400 });
+    }
+
+    const { data: priv } = await supabase
+      .from("artist_private_details")
+      .select("membership_notes")
+      .eq("artist_id", artistId)
+      .maybeSingle();
+
+    if (!priv?.membership_notes) {
+      return NextResponse.json({ error: "Registo não encontrado." }, { status: 404 });
+    }
+
+    const notesObj = JSON.parse(priv.membership_notes);
+    if (Array.isArray(notesObj.live_performances)) {
+      const noteMsg = reviewNotes || "Por favor reveja as obras tocadas ou anexe o comprovativo do concerto.";
+      notesObj.live_performances = notesObj.live_performances.map((p: Record<string, unknown>) => {
+        if (p.id === performanceId) {
+          return {
+            ...p,
+            status: "changes_requested",
+            review_notes: noteMsg,
+            reviewed_at: new Date().toISOString(),
+          };
+        }
+        return p;
+      });
+
+      await supabase
+        .from("artist_private_details")
+        .update({ membership_notes: JSON.stringify(notesObj) })
+        .eq("artist_id", artistId);
+
+      const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).single();
+      if (art?.owner_id) {
+        await supabase.from("system_notifications").insert({
+          user_id: art.owner_id,
+          title: "Revisão Solicitada na Folha de Concerto",
+          message: `A administração solicitou alterações no concerto submetido: "${noteMsg}". Pode retificar o alinhamento no seu painel.`,
+        });
+      }
+
+      revalidatePath("/artista/concertos");
+      return NextResponse.json({ message: "Pedido de revisão enviado ao artista com sucesso!" });
+    }
+  }
+
   if (action === "confirm_payout") {
     if (!artistId || !payoutId) {
       return NextResponse.json({ error: "Identificadores de liquidação em falta." }, { status: 400 });
@@ -380,6 +452,134 @@ export async function POST(request: NextRequest) {
       revalidatePath("/artista/royalties");
       return NextResponse.json({ message: "Transferência recusada e montante devolvido ao saldo disponível do artista." });
     }
+  }
+
+  if (action === "distribute_royalties") {
+    const amount = parsed.data.royaltiesAmount;
+    if (!amount || amount <= 0) {
+      return NextResponse.json({ error: "Indique um valor válido de royalties a creditar." }, { status: 400 });
+    }
+
+    const targetArtistId = parsed.data.artistId;
+    if (!targetArtistId) {
+      return NextResponse.json({ error: "Selecione o artista destinatário da distribuição." }, { status: 400 });
+    }
+
+    const { data: priv } = await supabase
+      .from("artist_private_details")
+      .select("membership_notes")
+      .eq("artist_id", targetArtistId)
+      .maybeSingle();
+
+    if (!priv) {
+      return NextResponse.json({ error: "Registo privado do artista não encontrado." }, { status: 404 });
+    }
+
+    let notesObj: Record<string, unknown> = {};
+    if (priv.membership_notes) {
+      try {
+        notesObj = JSON.parse(priv.membership_notes);
+      } catch {
+        notesObj = {};
+      }
+    }
+
+    const currentDists = Array.isArray(notesObj.royalty_distributions) ? notesObj.royalty_distributions : [];
+    const cat = parsed.data.distributionCategory || "radio_tv";
+    const catLabels: Record<string, string> = {
+      radio_tv: "Radiodifusão (Rádio & Televisão)",
+      digital_streaming: "Direitos Digitais & Streaming",
+      live_concerts: "Execução Pública em Concertos",
+      public_performance: "Execução Pública Comercial (Hotéis, Bares)",
+      mechanical: "Direitos Fonomecânicos",
+      international: "Cobrança Internacional",
+    };
+
+    const newDist = {
+      id: `dist-${Date.now()}`,
+      title: parsed.data.distributionTitle || "Distribuição Ordinária de Direitos",
+      period: parsed.data.distributionPeriod || `${new Date().getFullYear()} - Distribuição Semestral`,
+      category: cat,
+      category_label: catLabels[cat] || "Distribuição de Direitos",
+      amount_mzn: amount,
+      source: parsed.data.distributionSource || "KAYALAMI Cobrança Nacional",
+      date: new Date().toISOString(),
+      notes: reviewNotes || undefined,
+    };
+
+    notesObj.royalty_distributions = [newDist, ...currentDists];
+
+    await supabase
+      .from("artist_private_details")
+      .update({ membership_notes: JSON.stringify(notesObj) })
+      .eq("artist_id", targetArtistId);
+
+    const { data: art } = await supabase.from("artists").select("owner_id, name").eq("id", targetArtistId).single();
+    if (art?.owner_id) {
+      await supabase.from("system_notifications").insert({
+        user_id: art.owner_id,
+        title: "Nova Distribuição de Royalties Creditada!",
+        message: `Foram creditados ${formatMZN(amount)} no seu saldo disponível relativos a "${newDist.title}" (${newDist.source}). Consulte o seu extrato no portal.`,
+      });
+    }
+
+    revalidatePath("/artista/royalties");
+    return NextResponse.json({
+      message: `Distribuição de ${formatMZN(amount)} creditada com sucesso no saldo de ${art?.name || "Artista"}!`,
+    });
+  }
+
+  if (action === "sign_split_sheet") {
+    if (!workId) {
+      return NextResponse.json({ error: "Identificador da obra em falta." }, { status: 400 });
+    }
+
+    const { data: workRow } = await supabase
+      .from("artist_works")
+      .select("id, description, artist:artists(owner_id, name)")
+      .eq("id", workId)
+      .maybeSingle();
+
+    if (!workRow) {
+      return NextResponse.json({ error: "Obra não encontrada." }, { status: 404 });
+    }
+
+    const meta = parseWorkMetadata(workRow.description);
+    if (!meta) {
+      return NextResponse.json({ error: "Metadados da obra inválidos." }, { status: 400 });
+    }
+
+    const splitId = parsed.data.splitId;
+    let signedName = "";
+    meta.splits = meta.splits.map((s) => {
+      if (!splitId || s.id === splitId || s.signature_status !== "signed") {
+        signedName = s.name;
+        return {
+          ...s,
+          signature_status: "signed",
+          signed_at: new Date().toISOString(),
+        };
+      }
+      return s;
+    });
+
+    await supabase
+      .from("artist_works")
+      .update({ description: serializeWorkMetadata(meta) })
+      .eq("id", workId);
+
+    const artistObj = workRow.artist as any;
+    if (artistObj?.owner_id) {
+      await supabase.from("system_notifications").insert({
+        user_id: artistObj.owner_id,
+        title: "Split Sheet Digital Homologado!",
+        message: `A divisão de direitos da obra "${meta.title}" foi ratificada e homologada administrativamente para ${signedName}.`,
+      });
+    }
+
+    revalidatePath("/artista/obras");
+    revalidatePath("/admin/obras-musicais");
+    return NextResponse.json({ message: "Split sheet homologado digitalmente com sucesso!" });
   }
 
   if (!workId) {

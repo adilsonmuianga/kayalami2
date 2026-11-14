@@ -17,6 +17,9 @@ const splitItemSchema = z.object({
   ipi_number: z.string().trim().optional(),
   society: z.string().trim().optional(),
   share_percentage: z.number().min(1, "A percentagem mínima por titular é 1%.").max(100),
+  email: z.string().trim().optional(),
+  signature_status: z.enum(["pending", "signed", "rejected"]).optional(),
+  signed_at: z.string().optional(),
 });
 
 const musicianItemSchema = z.object({
@@ -250,4 +253,50 @@ export async function POST(request: NextRequest) {
       workId: newRow.id,
     });
   }
+}
+
+export async function PATCH(request: NextRequest) {
+  const rejected = rejectCrossOrigin(request);
+  if (rejected) return rejected;
+
+  const identity = await artistIdentity();
+  if (!identity) return apiError("Entre com uma conta de artista.", 401);
+
+  const raw = await request.json().catch(() => null);
+  const workId = raw?.workId;
+  const splitId = raw?.splitId;
+
+  if (!workId) return apiError("Identificador da obra em falta.", 400);
+
+  const { data: row } = await identity.supabase
+    .from("artist_works")
+    .select("id, description, artist_id")
+    .eq("id", workId)
+    .maybeSingle();
+
+  if (!row) return apiError("Obra não encontrada.", 404);
+
+  const meta = parseWorkMetadata(row.description);
+  if (!meta) return apiError("Metadados inválidos.", 400);
+
+  meta.splits = meta.splits.map((s) => {
+    if (!splitId || s.id === splitId) {
+      return {
+        ...s,
+        signature_status: "signed",
+        signed_at: new Date().toISOString(),
+      };
+    }
+    return s;
+  });
+
+  const serialized = serializeWorkMetadata(meta);
+  await identity.supabase
+    .from("artist_works")
+    .update({ description: serialized })
+    .eq("id", workId);
+
+  revalidatePath("/artista/obras");
+  revalidatePath("/admin/obras-musicais");
+  return NextResponse.json({ message: "Split sheet assinado digitalmente com sucesso!" });
 }

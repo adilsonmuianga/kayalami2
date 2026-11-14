@@ -22,6 +22,7 @@ import {
   Building,
   MapPin,
   ArrowUpRight,
+  Plus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { OfficialWorkCertificate } from "@/components/artist/official-work-certificate";
@@ -73,6 +74,20 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
   const [regCodeInput, setRegCodeInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [reviewMsg, setReviewMsg] = useState("");
+
+  // Distribution modal state
+  const [isDistModalOpen, setIsDistModalOpen] = useState(false);
+  const [artistsList, setArtistsList] = useState<Array<{ id: string; name: string }>>([]);
+  const [distArtistId, setDistArtistId] = useState("");
+  const [distAmount, setDistAmount] = useState<number>(10000);
+  const [distCategory, setDistCategory] = useState("radio_tv");
+  const [distPeriod, setDistPeriod] = useState("2026 - 1º Semestre");
+  const [distTitle, setDistTitle] = useState("Distribuição de Direitos RM / TVM");
+  const [distSource, setDistSource] = useState("Rádio Moçambique e Televisão de Moçambique");
+  const [distNotes, setDistNotes] = useState("");
+
+  // Concert modal state
+  const [selectedConcert, setSelectedConcert] = useState<ConcertAdminItem | null>(null);
 
   const canPublish = roles.some((r) => ["super_admin", "admin", "publisher", "editor"].includes(r));
 
@@ -169,7 +184,15 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
   }
 
   async function handleLiquidateConcert(item: ConcertAdminItem) {
-    if (!confirm(`Confirmar liquidação e distribuição de direitos para o concerto "${item.event_name}"?`)) return;
+    const defaultVal = item.estimated_royalties_mzn || 5000;
+    const promptVal = prompt(
+      `Confirmar liquidação e distribuição de direitos para o concerto "${item.event_name}".\n\nIndique o montante a creditar ao artista (MZN):`,
+      String(defaultVal)
+    );
+    if (!promptVal) return;
+    const amt = Number(promptVal);
+    if (isNaN(amt) || amt <= 0) return alert("Montante inválido.");
+
     setBusy(true);
     try {
       const res = await fetch("/api/admin/musical-works", {
@@ -179,11 +202,115 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
           action: "liquidate_concert",
           artistId: item.artistId,
           performanceId: item.id,
-          royaltiesAmount: item.estimated_royalties_mzn || 5000,
+          royaltiesAmount: amt,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao liquidar.");
+      setReviewMsg(data.message);
+      loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Erro ao processar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRequestConcertChanges(item: ConcertAdminItem) {
+    const notes = prompt(
+      `Indique as correções ou comprovativos em falta para o concerto "${item.event_name}":`,
+      "Por favor retifique o alinhamento ou anexe o comprovativo/cartaz do espetáculo."
+    );
+    if (!notes) return;
+
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/musical-works", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "request_concert_changes",
+          artistId: item.artistId,
+          performanceId: item.id,
+          reviewNotes: notes.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao solicitar correcção.");
+      setReviewMsg(data.message);
+      loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Erro ao processar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleOpenDistModal() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/musical-works?type=artists");
+      if (res.ok) {
+        const d = await res.json();
+        setArtistsList(d.data || []);
+        if (d.data?.length > 0 && !distArtistId) {
+          setDistArtistId(d.data[0].id);
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      setBusy(false);
+      setIsDistModalOpen(true);
+    }
+  }
+
+  async function handleDistributeSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!distArtistId || distAmount <= 0) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/musical-works", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "distribute_royalties",
+          artistId: distArtistId,
+          royaltiesAmount: distAmount,
+          distributionCategory: distCategory,
+          distributionTitle: distTitle,
+          distributionPeriod: distPeriod,
+          distributionSource: distSource,
+          reviewNotes: distNotes || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao creditar royalties.");
+      setReviewMsg(data.message);
+      setIsDistModalOpen(false);
+      loadData();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Erro ao processar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSignSplitAdmin(workId: string, splitId: string) {
+    if (!confirm("Confirmar homologação e assinatura digital deste titular na Split Sheet?")) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/musical-works", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "sign_split_sheet",
+          workId,
+          splitId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao homologar split.");
       setReviewMsg(data.message);
       loadData();
     } catch (err) {
@@ -480,12 +607,36 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                           </div>
                         </td>
                         <td>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 11 }}>
-                            {work.splits.map((s, idx) => (
-                              <div key={idx} style={{ color: "#283b30" }}>
-                                <strong>{s.share_percentage}%</strong> {s.name} ({s.role})
-                              </div>
-                            ))}
+                          <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 11 }}>
+                            {work.splits.map((s, idx) => {
+                              const isSigned = s.signature_status === "signed" || !s.signature_status;
+                              return (
+                                <div key={idx} style={{ color: "#283b30", display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                                  <strong>{s.share_percentage}%</strong> {s.name} ({s.role})
+                                  {isSigned ? (
+                                    <span style={{ color: "#197a44", fontSize: 10, fontWeight: 600 }}>✓ Assinado</span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => work.id && handleSignSplitAdmin(work.id, s.id)}
+                                      style={{
+                                        fontSize: 9,
+                                        padding: "1px 5px",
+                                        background: "#fef9e8",
+                                        border: "1px solid #d4a72c",
+                                        color: "#876000",
+                                        borderRadius: 3,
+                                        cursor: "pointer",
+                                        fontWeight: 700,
+                                      }}
+                                      title="Homologar assinatura digital do co-autor"
+                                    >
+                                      Homologar Split
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         </td>
                         <td>
@@ -646,17 +797,40 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                         {item.status === "liquidated" ? "Liquidado" : "Aguardando Auditoria"}
                       </span>
                     </td>
-                    <td style={{ textAlign: "right" }}>
-                      {canPublish && item.status !== "liquidated" && (
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <div style={{ display: "inline-flex", gap: 6 }}>
                         <button
                           type="button"
-                          className="adm-button adm-button-sm adm-button-primary"
-                          onClick={() => handleLiquidateConcert(item)}
-                          disabled={busy}
+                          className="adm-button adm-button-sm"
+                          onClick={() => setSelectedConcert(item)}
+                          title="Consultar alinhamento de obras e comprovativo"
                         >
-                          <Check size={14} /> Auditar & Liquidar
+                          <FileText size={14} /> Ver Setlist
                         </button>
-                      )}
+                        {canPublish && item.status !== "liquidated" && (
+                          <>
+                            <button
+                              type="button"
+                              className="adm-button adm-button-sm adm-button-primary"
+                              onClick={() => handleLiquidateConcert(item)}
+                              disabled={busy}
+                              title="Auditar alinhamento e creditar royalties ao artista"
+                            >
+                              <Check size={14} /> Liquidar
+                            </button>
+                            <button
+                              type="button"
+                              className="adm-button adm-button-sm"
+                              style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca" }}
+                              onClick={() => handleRequestConcertChanges(item)}
+                              disabled={busy}
+                              title="Solicitar alterações ou comprovativo do concerto"
+                            >
+                              Corrigir
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -668,7 +842,39 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
 
       {/* TAB 3: ROYALTIES PAYOUTS */}
       {activeTab === "payouts" && (
-        <div className="adm-panel" style={{ padding: 0, overflow: "hidden" }}>
+        <>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+              marginBottom: 16,
+            }}
+          >
+            <div>
+              <h3 style={{ fontSize: 16, margin: "0 0 2px", color: "#075941" }}>
+                Liquidações Bancárias & Lançamento de Royalties
+              </h3>
+              <p style={{ margin: 0, fontSize: 12, color: "#6a7b70" }}>
+                Gestão de saques bancários dos artistas e lançamento de distribuições de direitos arrecadados.
+              </p>
+            </div>
+            {canPublish && (
+              <button
+                type="button"
+                className="adm-button adm-button-primary"
+                onClick={handleOpenDistModal}
+                disabled={busy}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Plus size={16} /> Lançar Distribuição de Royalties
+              </button>
+            )}
+          </div>
+
+          <div className="adm-panel" style={{ padding: 0, overflow: "hidden" }}>
           <table className="adm-table">
             <thead>
               <tr>
@@ -758,6 +964,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* Review / Approval Modal */}
@@ -895,6 +1102,358 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
           artistName={certificateWork.artistName}
           onClose={() => setCertificateWork(null)}
         />
+      )}
+
+      {/* Distribution Modal */}
+      {isDistModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 540,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 22px",
+                background: "#075941",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, color: "#fff" }}>
+                Lançar Distribuição de Royalties
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsDistModalOpen(false)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleDistributeSubmit} style={{ padding: "22px", fontSize: 13 }}>
+              <div style={{ marginBottom: 14 }}>
+                <label className="adm-field">
+                  <span>Artista Beneficiário *</span>
+                  <select
+                    value={distArtistId}
+                    onChange={(e) => setDistArtistId(e.target.value)}
+                    disabled={busy}
+                    required
+                  >
+                    {artistsList.map((art) => (
+                      <option key={art.id} value={art.id}>
+                        {art.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+                <label className="adm-field">
+                  <span>Categoria de Direitos *</span>
+                  <select
+                    value={distCategory}
+                    onChange={(e) => setDistCategory(e.target.value)}
+                    disabled={busy}
+                  >
+                    <option value="radio_tv">Radiodifusão (Rádio & TV)</option>
+                    <option value="digital_streaming">Direitos Digitais & Streaming</option>
+                    <option value="live_concerts">Execução Pública em Concertos</option>
+                    <option value="public_performance">Execução Comercial (Hotéis/Bares)</option>
+                    <option value="mechanical">Direitos Fonomecânicos</option>
+                    <option value="international">Cobrança Internacional</option>
+                  </select>
+                </label>
+
+                <label className="adm-field">
+                  <span>Período de Referência *</span>
+                  <input
+                    type="text"
+                    value={distPeriod}
+                    onChange={(e) => setDistPeriod(e.target.value)}
+                    placeholder="Ex.: 2026 - 1º Semestre"
+                    disabled={busy}
+                    required
+                  />
+                </label>
+              </div>
+
+              <div style={{ marginBottom: 14 }}>
+                <label className="adm-field">
+                  <span>Título da Distribuição *</span>
+                  <input
+                    type="text"
+                    value={distTitle}
+                    onChange={(e) => setDistTitle(e.target.value)}
+                    placeholder="Ex.: Arrecadação Rádio Moçambique e TVM"
+                    disabled={busy}
+                    required
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 12, marginBottom: 14 }}>
+                <label className="adm-field">
+                  <span>Fonte / Entidade Pagadora *</span>
+                  <input
+                    type="text"
+                    value={distSource}
+                    onChange={(e) => setDistSource(e.target.value)}
+                    placeholder="Ex.: Rádio Moçambique (RM)"
+                    disabled={busy}
+                    required
+                  />
+                </label>
+
+                <label className="adm-field">
+                  <span>Valor a Creditar (MZN) *</span>
+                  <input
+                    type="number"
+                    min={100}
+                    step={100}
+                    value={distAmount}
+                    onChange={(e) => setDistAmount(Number(e.target.value))}
+                    disabled={busy}
+                    required
+                    style={{ fontWeight: 700, color: "#075941" }}
+                  />
+                </label>
+              </div>
+
+              <label className="adm-field" style={{ marginBottom: 20 }}>
+                <span>Notas Internas / Justificação</span>
+                <textarea
+                  rows={2}
+                  value={distNotes}
+                  onChange={(e) => setDistNotes(e.target.value)}
+                  placeholder="Informações para registo interno e extrato do artista..."
+                  disabled={busy}
+                />
+              </label>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setIsDistModalOpen(false)}
+                  disabled={busy}
+                  className="adm-button"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || distAmount <= 0}
+                  className="adm-button adm-button-primary"
+                >
+                  {busy ? <LoaderCircle className="adm-spin" size={16} /> : "Creditar Saldo do Artista"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Concert Detail & Setlist Modal */}
+      {selectedConcert && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 620,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 22px",
+                background: "#075941",
+                color: "#fff",
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: "#c8dfd1" }}>
+                  Alinhamento & Folha de Execução (Cue Sheet)
+                </span>
+                <h3 style={{ fontSize: 16, margin: "2px 0 0", color: "#fff" }}>
+                  {selectedConcert.event_name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedConcert(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: "22px", maxHeight: "75vh", overflowY: "auto", fontSize: 13 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 12,
+                  background: "#f7faf5",
+                  padding: "14px 18px",
+                  borderRadius: 8,
+                  border: "1px solid #dfe6d8",
+                  marginBottom: 18,
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: 11, color: "#6a7b70" }}>Artista / Grupo:</span>
+                  <div style={{ fontWeight: 700, color: "#075941" }}>{selectedConcert.artistName}</div>
+                </div>
+                <div>
+                  <span style={{ fontSize: 11, color: "#6a7b70" }}>Data do Concerto:</span>
+                  <div style={{ fontWeight: 600 }}>{selectedConcert.event_date}</div>
+                </div>
+                <div>
+                  <span style={{ fontSize: 11, color: "#6a7b70" }}>Recinto / Local:</span>
+                  <div>{selectedConcert.venue}, {selectedConcert.city}</div>
+                </div>
+                <div>
+                  <span style={{ fontSize: 11, color: "#6a7b70" }}>Promotor / Entidade:</span>
+                  <div>{selectedConcert.promoter}</div>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 18 }}>
+                <h4 style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", color: "#075941", margin: "0 0 8px" }}>
+                  Obras Musicais Executadas ({selectedConcert.works_performed.length})
+                </h4>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {selectedConcert.works_performed.map((work, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "8px 12px",
+                        background: "#fff",
+                        border: "1px solid #e7ede2",
+                        borderRadius: 6,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#6a7b70", width: 20 }}>
+                          #{idx + 1}
+                        </span>
+                        <strong>{work.title}</strong>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 600,
+                          padding: "2px 8px",
+                          borderRadius: 12,
+                          background: work.is_own_work ? "#eaf5ec" : "#f1f3ee",
+                          color: work.is_own_work ? "#197a44" : "#637669",
+                        }}
+                      >
+                        {work.is_own_work ? "Obra Própria" : "Interpretação / Cover"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {selectedConcert.proof_document_url && (
+                <div style={{ marginBottom: 18 }}>
+                  <a
+                    href={selectedConcert.proof_document_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="adm-button adm-button-sm"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                  >
+                    <FileText size={14} /> Abrir Comprovativo Anexado (Cartaz / Alvará)
+                  </a>
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, borderTop: "1px solid #edf2e8", paddingTop: 16 }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedConcert(null)}
+                  className="adm-button"
+                >
+                  Fechar
+                </button>
+                {canPublish && selectedConcert.status !== "liquidated" && (
+                  <>
+                    <button
+                      type="button"
+                      className="adm-button"
+                      style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca" }}
+                      onClick={() => {
+                        const target = selectedConcert;
+                        setSelectedConcert(null);
+                        handleRequestConcertChanges(target);
+                      }}
+                      disabled={busy}
+                    >
+                      Solicitar Correcções
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-button adm-button-primary"
+                      onClick={() => {
+                        const target = selectedConcert;
+                        setSelectedConcert(null);
+                        handleLiquidateConcert(target);
+                      }}
+                      disabled={busy}
+                    >
+                      <Check size={14} /> Auditar & Liquidar Royalties
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

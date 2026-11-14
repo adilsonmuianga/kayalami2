@@ -19,6 +19,9 @@ export interface WorkSplitItem {
   ipi_number?: string; // CAE / IPI
   society?: string; // KAYALAMI, SAMRO, SPA, BMI, etc.
   share_percentage: number; // e.g. 50
+  email?: string; // Co-author email for digital split sheet confirmation
+  signature_status?: "pending" | "signed" | "rejected";
+  signed_at?: string;
 }
 
 export interface WorkMusicianItem {
