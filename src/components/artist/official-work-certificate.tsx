@@ -84,7 +84,7 @@ export function OfficialWorkCertificate({
         >
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600 }}>
             <ShieldCheck size={18} color="#ead394" />
-            <span>Certificado Oficial de Obra Musical · KAYALAMI / SOMAS</span>
+            <span>Certificado Oficial de Obra Musical · KAYALAMI</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <button
@@ -215,7 +215,7 @@ export function OfficialWorkCertificate({
           <div style={{ fontSize: 13, color: "#2b3b32", marginBottom: 24, lineHeight: 1.7 }}>
             <p style={{ margin: "0 0 12px" }}>
               Certifica-se, nos termos da Lei dos Direitos de Autor de Moçambique e dos regulamentos da Associação
-              KAYALAMI em consonância com os padrões da SOMAS e CISAC, que a obra musical abaixo identificada encontra-se
+              KAYALAMI, que a obra musical abaixo identificada encontra-se
               devidamente inscrita, catalogada e homologada no Catálogo Geral de Obras Protegidas.
             </p>
           </div>
@@ -317,7 +317,7 @@ export function OfficialWorkCertificate({
                         : "Editora (Publisher)"}
                     </td>
                     <td style={{ padding: "8px 12px", border: "1px solid #e5ede3", color: "#485b50" }}>
-                      {s.society || "SOMAS"} {s.ipi_number ? `· ${s.ipi_number}` : ""}
+                      {s.society || "KAYALAMI"} {s.ipi_number ? `· ${s.ipi_number}` : ""}
                     </td>
                     <td
                       style={{

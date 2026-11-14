@@ -232,7 +232,7 @@ export function PendingMembershipView({
         <p style={{ fontSize: 14, color: "#58695d", lineHeight: 1.6, margin: 0, maxWidth: 680 }}>
           {isChangesRequested
             ? "A sua candidatura foi revista pela comissão da KAYALAMI e necessita de pequenos ajustes para poder ser homologada. Consulte a nota acima e atualize a sua ficha."
-            : "A sua Ficha de Inscrição Oficial foi submetida com sucesso e está a ser avaliada pela Direcção da KAYALAMI e Comissão SOMAS. O seu painel completo de artista (portefólio de obras, perfil público e serviços) será desbloqueado assim que a sua filiação for homologada pelo Administrador."}
+            : "A sua Ficha de Inscrição Oficial foi submetida com sucesso e está a ser avaliada pela Direcção e Comissão de Repertório da KAYALAMI. O seu painel completo de artista (portefólio de obras, perfil público e serviços) será desbloqueado assim que a sua filiação for homologada pelo Administrador."}
         </p>
 
         {/* Feature Lock Notice */}
@@ -373,7 +373,7 @@ export function PendingMembershipView({
         </div>
       </div>
 
-      {/* Official SOMAS / KAYALAMI PDF Modal */}
+      {/* Official KAYALAMI PDF Modal */}
       {showPdfModal && (
         <div
           className="ka-membership-modal-overlay"

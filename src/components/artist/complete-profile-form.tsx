@@ -695,7 +695,7 @@ export function CompleteProfileForm({
                 cursor: "pointer",
               }}
             />
-            <span>Já está inscrito(a) noutra sociedade de gestão de direitos colectivos (ex: SOMAS, SAMRO, SPA, etc.)?</span>
+            <span>Já está inscrito(a) noutra sociedade de gestão de direitos colectivos (ex: SAMRO, SPA, BMI, etc.)?</span>
           </label>
 
           {otherSocietyEnrolled && (
@@ -706,7 +706,7 @@ export function CompleteProfileForm({
                   type="text"
                   value={otherSocietyName}
                   onChange={(e) => setOtherSocietyName(e.target.value)}
-                  placeholder="Ex.: SOMAS, SAMRO, SPA"
+                  placeholder="Ex.: SAMRO, SPA, BMI"
                   disabled={busy}
                 />
               </label>

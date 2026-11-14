@@ -103,7 +103,7 @@ export function MusicalWorksManager({
             Registo Oficial de Obras Musicais
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
-            Catálogo oficial e declaração de titularidade (SOMAS / SAMRO / CAPASSO). As obras registadas são elegíveis para cobrança de execução pública e distribuição de royalties.
+            Catálogo oficial e declaração de titularidade (Gestão Colectiva & Direitos de Autor). As obras registadas são elegíveis para cobrança de execução pública e distribuição de royalties.
           </p>
         </div>
 
@@ -306,7 +306,7 @@ export function MusicalWorksManager({
             Nenhuma obra encontrada
           </h3>
           <p style={{ margin: "0 auto 20px", maxWidth: 440, fontSize: 13, color: "#6e7e73" }}>
-            Registe as suas composições musicais e proteja as suas criações com certificados oficiais reconhecidos pela SOMAS e associações de direitos de autor internacionais.
+            Registe as suas composições musicais e proteja as suas criações com certificados oficiais reconhecidos por associações e entidades de direitos de autor.
           </p>
           <button
             type="button"
@@ -406,7 +406,7 @@ export function MusicalWorksManager({
                           border: "1px solid #bfe2ca",
                         }}
                       >
-                        <ShieldCheck size={14} /> Homologada · Oficial SOMAS
+                        <ShieldCheck size={14} /> Homologada · Oficial KAYALAMI
                       </span>
                     )}
 

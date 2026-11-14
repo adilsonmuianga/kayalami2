@@ -65,7 +65,7 @@ export function WorkRegistrationModal({
             name: defaultArtistName || "Compositor",
             role: "composer",
             role_label: "Compositor",
-            society: "SOMAS",
+            society: "KAYALAMI",
             share_percentage: 50,
           },
           {
@@ -73,7 +73,7 @@ export function WorkRegistrationModal({
             name: defaultArtistName || "Autor da Letra",
             role: "author",
             role_label: "Letrista",
-            society: "SOMAS",
+            society: "KAYALAMI",
             share_percentage: 50,
           },
         ]
@@ -99,7 +99,7 @@ export function WorkRegistrationModal({
         id: crypto.randomUUID(),
         name: "",
         role: "author",
-        society: "SOMAS",
+        society: "KAYALAMI",
         share_percentage: 0,
       },
     ]);
@@ -219,7 +219,7 @@ export function WorkRegistrationModal({
                 {initialWork?.id ? "Editar Declaração de Obra Musical" : "Nova Declaração Oficial de Obra Musical"}
               </h2>
               <span style={{ fontSize: 11, color: "#c9dec5" }}>
-                SOMAS / SAMRO / CAPASSO · Normas Oficiais de Registo e Direitos
+                KAYALAMI · Normas Oficiais de Registo e Direitos
               </span>
             </div>
           </div>
@@ -444,7 +444,7 @@ export function WorkRegistrationModal({
                     <span style={{ fontSize: 10, color: "#697a6f" }}>Sociedade Gestão</span>
                     <input
                       type="text"
-                      placeholder="SOMAS, SAMRO..."
+                      placeholder="KAYALAMI, SAMRO, SPA..."
                       value={s.society || ""}
                       onChange={(e) => updateSplitRow(s.id, { society: e.target.value })}
                       disabled={busy}

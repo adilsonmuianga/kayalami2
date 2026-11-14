@@ -35,7 +35,7 @@ test.describe('Musical Artist Membership Onboarding (SAMRO / CAPASSO flow)', () 
     await expect(page.getByRole('button', { name: /Submeter Inscrição Oficial/i })).toBeVisible();
   });
 
-  test('Official Membership Statement (SOMAS / KAYALAMI) is accessible and printable in PDF format', async ({ page }) => {
+  test('Official Membership Statement (KAYALAMI) is accessible and printable in PDF format', async ({ page }) => {
     await page.goto('/entrar');
     await page.locator('input[name="email"]').fill('benjamin@artista.com');
     await page.locator('input[name="password"]').fill('Kayalami2026!');
@@ -47,7 +47,7 @@ test.describe('Musical Artist Membership Onboarding (SAMRO / CAPASSO flow)', () 
     await page.goto('/artista/declaracoes?tipo=ficha');
     await page.waitForLoadState('domcontentloaded');
 
-    // Check official SOMAS/KAYALAMI form
+    // Check official KAYALAMI form
     await expect(page.getByText(/FICHA OFICIAL DE INSCRIÇÃO DE MEMBRO/i).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Imprimir \/ Descarregar PDF/i })).toBeVisible();
     await expect(page.getByText(/IDENTIFICAÇÃO DO MEMBRO/i)).toBeVisible();
@@ -133,7 +133,7 @@ test.describe('Musical Artist Membership Onboarding (SAMRO / CAPASSO flow)', () 
       const pdfBtn = card.getByRole('button', { name: /Ficha Oficial PDF/i });
       if (await pdfBtn.isVisible()) {
         await pdfBtn.click();
-        await expect(page.getByText(/Ficha Oficial de Inscrição de Membro \(SOMAS \/ KAYALAMI\)/i)).toBeVisible();
+        await expect(page.getByText(/Ficha Oficial de Inscrição de Membro \(KAYALAMI\)/i)).toBeVisible();
         await page.getByTitle('Fechar').click();
       }
     }

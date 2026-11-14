@@ -163,7 +163,7 @@ export async function GET(request: NextRequest) {
           role: "composer" as const,
           role_label: "Compositor",
           share_percentage: 100,
-          society: "SOMAS",
+          society: "KAYALAMI",
         },
       ],
       main_artist: artist?.name || "Artista",
@@ -354,7 +354,7 @@ export async function POST(request: NextRequest) {
           name: artist?.name || "Autor",
           role: "composer",
           share_percentage: 100,
-          society: "SOMAS",
+          society: "KAYALAMI",
         },
       ],
       main_artist: artist?.name || "Artista",
@@ -395,7 +395,7 @@ export async function POST(request: NextRequest) {
       await supabase.from("system_notifications").insert({
         user_id: artist.owner_id,
         title: "Obra Homologada Oficialmente!",
-        message: `Parabéns! A sua obra "${work.title}" foi homologada e registada com sucesso na KAYALAMI / SOMAS. Código Oficial: ${finalCode}. O certificado oficial está pronto para download.`,
+        message: `Parabéns! A sua obra "${work.title}" foi homologada e registada com sucesso na KAYALAMI. Código Oficial: ${finalCode}. O certificado oficial está pronto para download.`,
       });
     }
 

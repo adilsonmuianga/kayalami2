@@ -77,12 +77,16 @@ export default async function ArtistDashboard() {
       {membership && (
         <section className="ka-status-card" style={{ borderLeft: '4px solid #075941' }}>
           <div className="ka-card-heading"><h2>Filiação Musical Oficial</h2><ShieldCheck size={21} color="#075941"/></div>
-          <div className="ka-status-badge status-published">{membership.status === 'approved' ? 'Membro Homologado' : 'Ficha Submetida · Em Análise'}</div>
+          <div className="ka-status-badge status-published">{membership.status === 'approved' ? 'Membro Homologado · Ficha Protegida' : membership.status === 'changes_requested' ? 'Revisão Solicitada' : 'Ficha Submetida · Em Análise'}</div>
           <h3>{membership.stage_name || artist?.name || 'Membro Musical'}</h3>
           <p>Modalidade: <strong>{membership.member_type === 'publisher' ? 'Editor / Produtor (Publisher)' : 'Autor / Compositor (Writer)'}</strong> · NUIT: <strong>{membership.nuit || '—'}</strong> · Banco: <strong>{membership.bank_name || '—'}</strong></p>
           <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
             <Link href="/artista/declaracoes?tipo=ficha" className="button button-sm button-primary">Ver Ficha PDF <ArrowUpRight size={14}/></Link>
-            <Link href="/artista/completar-perfil" className="button button-sm button-outline">Actualizar Ficha</Link>
+            {membership.status === 'changes_requested' ? (
+              <Link href="/artista/completar-perfil" className="button button-sm button-danger">Rectificar Ficha <ArrowUpRight size={14}/></Link>
+            ) : (
+              <Link href="/artista/completar-perfil" className="button button-sm button-outline">Consultar Ficha</Link>
+            )}
           </div>
         </section>
       )}

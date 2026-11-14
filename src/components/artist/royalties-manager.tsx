@@ -112,7 +112,7 @@ export function RoyaltiesManager({
             Extratos & Liquidação de Royalties
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
-            Distribuição de receitas arrecadadas de radiodifusão (RM/TVM), execução pública comercial, streaming e acordos internacionais SOMAS / SAMRO.
+            Distribuição de receitas arrecadadas de radiodifusão (RM/TVM), execução pública comercial, streaming e cobrança de direitos de autor.
           </p>
         </div>
 

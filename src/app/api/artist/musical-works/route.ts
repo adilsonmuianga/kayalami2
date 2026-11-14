@@ -104,7 +104,7 @@ export async function GET() {
           role: "composer" as const,
           role_label: "Compositor",
           share_percentage: 100,
-          society: "SOMAS",
+          society: "KAYALAMI",
         },
       ],
       main_artist: artist.name,

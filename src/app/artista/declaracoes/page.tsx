@@ -105,7 +105,7 @@ export default async function ArtistStatementsPage({
             border: `1px solid ${tipo === 'ficha' ? '#075941' : '#dbe2d4'}`,
           }}
         >
-          <FileSignature size={16} /> Ficha Oficial de Inscrição (SOMAS / KAYALAMI)
+          <FileSignature size={16} /> Ficha Oficial de Inscrição (KAYALAMI)
         </Link>
       </div>
 

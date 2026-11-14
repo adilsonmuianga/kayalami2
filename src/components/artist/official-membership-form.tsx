@@ -30,7 +30,7 @@ export function OfficialMembershipForm({
       {/* Action Bar (hidden on print) */}
       <div className="ka-statement-actions no-print">
         <div>
-          <h2>Ficha Oficial de Inscrição de Membro (SOMAS / KAYALAMI)</h2>
+          <h2>Ficha Oficial de Inscrição de Membro (KAYALAMI)</h2>
           <p>Ficha de filiação e titularidade de direitos musicais para comprovação institucional e bancária.</p>
         </div>
         <div className="ka-statement-btns">
@@ -59,7 +59,7 @@ export function OfficialMembershipForm({
               decoding="sync"
             />
             <div>
-              <p className="ka-doc-inst-title">KAYALAMI · COOPERAÇÃO SOMAS</p>
+              <p className="ka-doc-inst-title">KAYALAMI · GESTÃO COLECTIVA</p>
               <p className="ka-doc-inst-sub">FICHA OFICIAL DE INSCRIÇÃO DE MEMBRO MUSICAL</p>
               <p className="ka-doc-inst-address">Av. Mao Tsé Tung, Maputo · Moçambique · contacto@kayalami.co.mz</p>
             </div>

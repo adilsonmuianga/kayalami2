@@ -743,7 +743,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
               {reviewAction === "approve" ? (
                 <>
                   <p style={{ margin: "0 0 16px", color: "#54685c", lineHeight: 1.5 }}>
-                    Ao homologar, a obra recebe o estatuto de <strong>Registada Oficialmente</strong>, o Certificado Oficial SOMAS / KAYALAMI fica disponível para o artista e as notificações são disparadas em tempo real.
+                    Ao homologar, a obra recebe o estatuto de <strong>Registada Oficialmente</strong>, o Certificado Oficial KAYALAMI fica disponível para o artista e as notificações são disparadas em tempo real.
                   </p>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>

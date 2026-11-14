@@ -67,6 +67,48 @@ export async function POST(request: Request) {
     const body = await request.json();
     const isDraft = Boolean(body.is_draft);
     
+    // Check if membership is already approved and locked against direct edits
+    const metadata = identity.user.user_metadata || {};
+    let currentMembership = (metadata.membership as Partial<ArtistMembershipData>) || null;
+
+    const { data: existingArtist } = await identity.supabase
+      .from("artists")
+      .select("id, slug, status")
+      .eq("owner_id", identity.user.id)
+      .maybeSingle();
+
+    if (existingArtist?.id) {
+      const { data: priv } = await identity.supabase
+        .from("artist_private_details")
+        .select("membership_notes")
+        .eq("artist_id", existingArtist.id)
+        .maybeSingle();
+
+      if (priv?.membership_notes) {
+        try {
+          const parsed = JSON.parse(priv.membership_notes);
+          if (parsed && typeof parsed === "object") {
+            currentMembership = parsed as Partial<ArtistMembershipData>;
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    const isCurrentlyApproved = currentMembership?.status === "approved" || existingArtist?.status === "published";
+    const isChangesRequested = currentMembership?.status === "changes_requested";
+
+    // Strictly enforce lock: after approved, CANNOT be edited unless changes_requested by admin!
+    if (isCurrentlyApproved && !isChangesRequested) {
+      return NextResponse.json(
+        {
+          error: "A sua ficha de inscrição já foi oficialmente homologada e aprovada pela administração e encontra-se bloqueada para alterações. Só poderá ser editada caso a administração solicite uma revisão.",
+        },
+        { status: 403 }
+      );
+    }
+
     // Validate payload
     const parsed = membershipFormSchema.safeParse(body);
     if (!parsed.success) {
@@ -106,12 +148,6 @@ export async function POST(request: Request) {
     // 2. Synchronize with public.artists table
     const stageName = data.stage_name.trim() || `${data.first_name} ${data.last_name}`.trim();
     const location = `${data.city}, ${data.province}`.trim();
-
-    const { data: existingArtist } = await identity.supabase
-      .from("artists")
-      .select("id, slug, status")
-      .eq("owner_id", identity.user.id)
-      .maybeSingle();
 
     let artistId = existingArtist?.id;
 

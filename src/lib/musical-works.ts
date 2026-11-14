@@ -17,7 +17,7 @@ export interface WorkSplitItem {
   role: SplitRole;
   role_label?: string;
   ipi_number?: string; // CAE / IPI
-  society?: string; // SOMAS, SAMRO, SPA, BMI, etc.
+  society?: string; // KAYALAMI, SAMRO, SPA, BMI, etc.
   share_percentage: number; // e.g. 50
 }
 

@@ -139,7 +139,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           <p className="adm-eyebrow">Filiação Musical & Direitos de Autor</p>
           <h1>Inscrições de Membros Musicais</h1>
           <p>
-            Gestão, revisão e homologação oficial das fichas de inscrição de compositores, autores, produtores e editoras (SOMAS / SAMRO / CAPASSO).
+            Gestão, revisão e homologação oficial das fichas de inscrição de compositores, autores, produtores e editoras.
           </p>
         </div>
         <button
@@ -341,7 +341,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
         </div>
       )}
 
-      {/* Official SOMAS / KAYALAMI PDF Printable Modal */}
+      {/* Official KAYALAMI PDF Printable Modal */}
       {modalItem && modalItem.membership && (
         <div
           className="ka-membership-modal-overlay"
