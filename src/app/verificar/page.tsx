@@ -246,6 +246,7 @@ export default async function PublicVerificationPage({
             method="GET"
             style={{
               display: "flex",
+              flexWrap: "wrap",
               gap: 8,
               background: "#fff",
               padding: 6,
@@ -253,13 +254,13 @@ export default async function PublicVerificationPage({
               boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", flex: 1, paddingLeft: 12, gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", flex: "1 1 260px", paddingLeft: 12, gap: 10, minHeight: 42 }}>
               <Search size={18} color="#075941" />
               <input
                 type="text"
                 name="codigo"
                 defaultValue={codigo}
-                placeholder="Introduza o Código de Registo (ex.: KYL-OBR-8A4F... ou KYL-MEM-...)"
+                placeholder="Introduza o Código de Registo (ex.: KYL-OBR-... ou KYL-MEM-...)"
                 required
                 style={{
                   width: "100%",
@@ -274,7 +275,7 @@ export default async function PublicVerificationPage({
             <button
               type="submit"
               className="button button-primary"
-              style={{ padding: "10px 22px", fontSize: 13, fontWeight: 700, borderRadius: 6 }}
+              style={{ padding: "10px 22px", fontSize: 13, fontWeight: 700, borderRadius: 6, flexShrink: 0 }}
             >
               Verificar Autenticidade
             </button>
@@ -366,6 +367,37 @@ export default async function PublicVerificationPage({
                 </strong>
               </div>
             </div>
+
+            {/* Split Sheet Table */}
+            {verifiedWork.splits && verifiedWork.splits.length > 0 && (
+              <div style={{ marginBottom: 24 }}>
+                <h4 style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.06em", color: "#075941", margin: "0 0 10px", fontWeight: 700 }}>
+                  Titularidade de Direitos de Autor (Split Sheet Oficial)
+                </h4>
+                <div style={{ width: "100%", overflowX: "auto", WebkitOverflowScrolling: "touch", borderRadius: 6, border: "1px solid #dfe6d8" }}>
+                  <table style={{ width: "100%", minWidth: 460, borderCollapse: "collapse", fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ background: "#f5f8f3", color: "#163124", textAlign: "left" }}>
+                        <th style={{ padding: "8px 12px", borderBottom: "1px solid #dfe6d8" }}>Titular / Co-autor</th>
+                        <th style={{ padding: "8px 12px", borderBottom: "1px solid #dfe6d8" }}>Função Artística</th>
+                        <th style={{ padding: "8px 12px", borderBottom: "1px solid #dfe6d8", textAlign: "right" }}>Quota-Parte</th>
+                        <th style={{ padding: "8px 12px", borderBottom: "1px solid #dfe6d8", textAlign: "center" }}>Estatuto</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {verifiedWork.splits.map((s: any, idx: number) => (
+                        <tr key={idx} style={{ borderBottom: "1px solid #edf2e8" }}>
+                          <td style={{ padding: "8px 12px", fontWeight: 600 }}>{s.name}</td>
+                          <td style={{ padding: "8px 12px", color: "#55675c" }}>{s.role}</td>
+                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700, color: "#075941" }}>{s.share_percentage}%</td>
+                          <td style={{ padding: "8px 12px", textAlign: "center", color: "#197a44", fontWeight: 600, fontSize: 11 }}>✓ Homologado</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Institutional Seal Footnote */}
             <div

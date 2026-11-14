@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatMZN, type RoyaltyStatementRecord } from "@/lib/musical-works";
+import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
 import type { RoyaltyPayout, RoyaltyLedgerEntry, RoyaltyAccountBalance } from "@/lib/royalties";
 
 interface RoyaltiesManagerProps {
@@ -69,6 +70,7 @@ export function RoyaltiesManager({
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<ToastFeedback | null>(null);
 
   // Real-time synchronization
   async function refreshData(showIndicator = false) {
@@ -143,19 +145,25 @@ export function RoyaltiesManager({
     setMessage("");
 
     if (payoutAmount < 500) {
-      setError("O valor mínimo para liquidação é de 500,00 MT.");
+      const msg = "O valor mínimo para liquidação é de 500,00 MT.";
+      setError(msg);
+      setToast({ type: "error", title: "Montante Inválido", message: msg });
       return;
     }
 
     if (payoutAmount > balance.available_mzn) {
-      setError(`O valor solicitado ultrapassa o saldo disponível actual (${formatMZN(balance.available_mzn)}).`);
+      const msg = `O valor solicitado ultrapassa o saldo disponível actual (${formatMZN(balance.available_mzn)}).`;
+      setError(msg);
+      setToast({ type: "error", title: "Saldo Insuficiente", message: msg });
       return;
     }
 
     if (payoutMethod === "mpesa") {
       const clean = (mobileNumber || "").replace(/\D/g, "");
       if (clean.length !== 9 || (!clean.startsWith("84") && !clean.startsWith("85"))) {
-        setError("O número M-Pesa deve conter 9 dígitos válidos da Vodacom (iniciados por 84 ou 85).");
+        const msg = "O número M-Pesa deve conter 9 dígitos válidos da Vodacom (iniciados por 84 ou 85).";
+        setError(msg);
+        setToast({ type: "error", title: "Número M-Pesa Inválido", message: msg });
         return;
       }
     }
@@ -163,7 +171,9 @@ export function RoyaltiesManager({
     if (payoutMethod === "emola") {
       const clean = (mobileNumber || "").replace(/\D/g, "");
       if (clean.length !== 9 || (!clean.startsWith("86") && !clean.startsWith("87"))) {
-        setError("O número E-Mola deve conter 9 dígitos válidos da Movitel (iniciados por 86 ou 87).");
+        const msg = "O número E-Mola deve conter 9 dígitos válidos da Movitel (iniciados por 86 ou 87).";
+        setError(msg);
+        setToast({ type: "error", title: "Número E-Mola Inválido", message: msg });
         return;
       }
     }
@@ -187,6 +197,11 @@ export function RoyaltiesManager({
       }
 
       setMessage(data.message);
+      setToast({
+        type: "success",
+        title: "Levantamento Solicitado!",
+        message: data.message,
+      });
       setIsPayoutModalOpen(false);
 
       // Directly apply calculated balances from server
@@ -201,7 +216,9 @@ export function RoyaltiesManager({
         setPayoutRequests((prev) => [data.payout, ...prev]);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao submeter pedido.");
+      const msg = err instanceof Error ? err.message : "Erro ao submeter pedido.";
+      setError(msg);
+      setToast({ type: "error", title: "Falha no Pedido", message: msg });
     } finally {
       setBusy(false);
     }
@@ -445,7 +462,7 @@ export function RoyaltiesManager({
           gap: 12,
         }}
       >
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button
             type="button"
             onClick={() => setActiveTab("ledger")}
@@ -483,7 +500,7 @@ export function RoyaltiesManager({
         </div>
 
         {activeTab === "ledger" && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, paddingBottom: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, paddingBottom: 6, flexWrap: "wrap" }}>
             <Filter size={14} color="#6a7b70" />
             <button
               type="button"
@@ -535,8 +552,8 @@ export function RoyaltiesManager({
             </div>
           </div>
 
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", width: "100%" }}>
+            <table style={{ minWidth: 720, width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
               <thead>
                 <tr style={{ background: "#f5f8f3", color: "#163124", textAlign: "left" }}>
                   <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Natureza</th>
@@ -662,8 +679,8 @@ export function RoyaltiesManager({
             </div>
           </div>
 
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", width: "100%" }}>
+            <table style={{ minWidth: 640, width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
               <thead>
                 <tr style={{ background: "#f5f8f3", color: "#163124", textAlign: "left" }}>
                   <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Período</th>
@@ -950,6 +967,8 @@ export function RoyaltiesManager({
           </div>
         </div>
       )}
+      {/* Floating Toast Notification HUD */}
+      <ToastHUD toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

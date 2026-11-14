@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { LivePerformanceItem, MusicalWorkMetadata } from "@/lib/musical-works";
 import { formatMZN } from "@/lib/musical-works";
+import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
 
 interface LivePerformancesManagerProps {
   initialPerformances: LivePerformanceItem[];
@@ -33,6 +34,7 @@ export function LivePerformancesManager({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<ToastFeedback | null>(null);
 
   // Modal Form State
   const [eventName, setEventName] = useState("");
@@ -102,6 +104,11 @@ export function LivePerformancesManager({
       }
 
       setPerformances([data.performance, ...performances.filter((p) => p.id !== data.performance.id)]);
+      setToast({
+        type: "success",
+        title: "Folha de Concerto Registada com Sucesso!",
+        message: `O concerto "${eventName}" foi declarado com ${selectedWorks.length} obras no alinhamento e aguarda auditoria de royalties.`,
+      });
       setIsModalOpen(false);
       // Reset form
       setEventName("");
@@ -110,7 +117,9 @@ export function LivePerformancesManager({
       setProofDocumentUrl("");
       setNotes("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao submeter.");
+      const msg = err instanceof Error ? err.message : "Erro ao submeter.";
+      setError(msg);
+      setToast({ type: "error", title: "Falha na Declaração", message: msg });
     } finally {
       setBusy(false);
     }
@@ -345,7 +354,7 @@ export function LivePerformancesManager({
                 </div>
               )}
 
-              <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 12, marginBottom: 14 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginBottom: 14 }}>
                 <label className="ka-field">
                   Nome do Evento / Espetáculo *
                   <input
@@ -370,7 +379,7 @@ export function LivePerformancesManager({
                 </label>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginBottom: 14 }}>
                 <label className="ka-field">
                   Recinto / Sala de Espetáculo *
                   <input
@@ -523,6 +532,9 @@ export function LivePerformancesManager({
           </div>
         </div>
       )}
+
+      {/* Floating Toast Notification HUD */}
+      <ToastHUD toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

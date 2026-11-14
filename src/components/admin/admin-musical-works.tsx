@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { OfficialWorkCertificate } from "@/components/artist/official-work-certificate";
+import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
 import type { MusicalWorkMetadata, LivePerformanceItem } from "@/lib/musical-works";
 import { formatMZN } from "@/lib/musical-works";
 
@@ -103,9 +104,12 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
   const [regCodeInput, setRegCodeInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [reviewMsg, setReviewMsg] = useState("");
+  const [reviewModalError, setReviewModalError] = useState("");
+  const [toast, setToast] = useState<ToastFeedback | null>(null);
 
   // Distribution modal state
   const [isDistModalOpen, setIsDistModalOpen] = useState(false);
+  const [distModalError, setDistModalError] = useState("");
   const [artistsList, setArtistsList] = useState<Array<{ id: string; name: string }>>([]);
   const [distArtistId, setDistArtistId] = useState("");
   const [distAmount, setDistAmount] = useState<number>(10000);
@@ -115,8 +119,24 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
   const [distSource, setDistSource] = useState("Rádio Moçambique e Televisão de Moçambique");
   const [distNotes, setDistNotes] = useState("");
 
-  // Concert modal state
+  // Concert modal states (replaces prompt/alert)
   const [selectedConcert, setSelectedConcert] = useState<ConcertAdminItem | null>(null);
+  const [liquidateModalConcert, setLiquidateModalConcert] = useState<ConcertAdminItem | null>(null);
+  const [liquidateAmount, setLiquidateAmount] = useState<number>(5000);
+  const [liquidateNotes, setLiquidateNotes] = useState("");
+  const [liquidateModalError, setLiquidateModalError] = useState("");
+
+  const [changesModalConcert, setChangesModalConcert] = useState<ConcertAdminItem | null>(null);
+  const [changesNotes, setChangesNotes] = useState("");
+  const [changesModalError, setChangesModalError] = useState("");
+
+  // Split signing modal state (replaces confirm/alert)
+  const [signModalSplit, setSignModalSplit] = useState<{
+    workId: string;
+    workTitle: string;
+    split: { id: string; name: string; role: string; share_percentage: number };
+  } | null>(null);
+  const [signModalError, setSignModalError] = useState("");
 
   // Payout modals
   const [confirmModalPayout, setConfirmModalPayout] = useState<PayoutAdminItem | null>(null);
@@ -192,6 +212,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
     if (!selectedWork || !reviewAction) return;
     setBusy(true);
     setReviewMsg("");
+    setReviewModalError("");
 
     try {
       const res = await fetch("/api/admin/musical-works", {
@@ -210,73 +231,153 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
       if (!res.ok) throw new Error(data.error || "Erro ao processar acção.");
 
       setReviewMsg(data.message);
+      setToast({
+        type: "success",
+        title: reviewAction === "approve" ? "Obra Homologada com Sucesso" : "Parecer de Revisão Enviado",
+        message: data.message,
+      });
       setReviewAction(null);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Erro.");
+      const msg = err instanceof Error ? err.message : "Erro ao processar.";
+      setReviewModalError(msg);
+      setToast({ type: "error", title: "Falha na Revisão da Obra", message: msg });
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleLiquidateConcert(item: ConcertAdminItem) {
-    const defaultVal = item.estimated_royalties_mzn || 5000;
-    const promptVal = prompt(
-      `Confirmar liquidação e distribuição de direitos para o concerto "${item.event_name}".\n\nIndique o montante a creditar ao artista (MZN):`,
-      String(defaultVal)
-    );
-    if (!promptVal) return;
-    const amt = Number(promptVal);
-    if (isNaN(amt) || amt <= 0) return alert("Montante inválido.");
+  function openLiquidateConcertModal(item: ConcertAdminItem) {
+    setLiquidateModalConcert(item);
+    setLiquidateAmount(item.estimated_royalties_mzn || 5000);
+    setLiquidateNotes(`Liquidação auditada de direitos de execução ao vivo — ${item.event_name}`);
+    setLiquidateModalError("");
+  }
+
+  async function executeLiquidateConcert() {
+    if (!liquidateModalConcert) return;
+    if (isNaN(liquidateAmount) || liquidateAmount <= 0) {
+      setLiquidateModalError("Indique um montante válido superior a 0 MT.");
+      return;
+    }
 
     setBusy(true);
+    setLiquidateModalError("");
     try {
       const res = await fetch("/api/admin/musical-works", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "liquidate_concert",
-          artistId: item.artistId,
-          performanceId: item.id,
-          royaltiesAmount: amt,
+          artistId: liquidateModalConcert.artistId,
+          performanceId: liquidateModalConcert.id,
+          royaltiesAmount: liquidateAmount,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erro ao liquidar.");
+      if (!res.ok) throw new Error(data.error || "Erro ao liquidar concerto.");
+
       setReviewMsg(data.message);
+      setToast({
+        type: "success",
+        title: "Royalties de Concerto Liquidados!",
+        message: data.message,
+      });
+      setLiquidateModalConcert(null);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Erro ao processar.");
+      const msg = err instanceof Error ? err.message : "Erro ao liquidar concerto.";
+      setLiquidateModalError(msg);
+      setToast({ type: "error", title: "Falha na Liquidação", message: msg });
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleRequestConcertChanges(item: ConcertAdminItem) {
-    const notes = prompt(
-      `Indique as correções ou comprovativos em falta para o concerto "${item.event_name}":`,
-      "Por favor retifique o alinhamento ou anexe o comprovativo/cartaz do espetáculo."
-    );
-    if (!notes) return;
+  function openChangesConcertModal(item: ConcertAdminItem) {
+    setChangesModalConcert(item);
+    setChangesNotes("Por favor retifique o alinhamento ou anexe o comprovativo/cartaz do espetáculo.");
+    setChangesModalError("");
+  }
+
+  async function executeRequestConcertChanges() {
+    if (!changesModalConcert) return;
+    if (!changesNotes.trim()) {
+      setChangesModalError("Indique as correcções necessárias a notificar ao artista.");
+      return;
+    }
 
     setBusy(true);
+    setChangesModalError("");
     try {
       const res = await fetch("/api/admin/musical-works", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "request_concert_changes",
-          artistId: item.artistId,
-          performanceId: item.id,
-          reviewNotes: notes.trim(),
+          artistId: changesModalConcert.artistId,
+          performanceId: changesModalConcert.id,
+          reviewNotes: changesNotes.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao solicitar correcção.");
+
       setReviewMsg(data.message);
+      setToast({
+        type: "success",
+        title: "Parecer Enviado ao Artista",
+        message: data.message,
+      });
+      setChangesModalConcert(null);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Erro ao processar.");
+      const msg = err instanceof Error ? err.message : "Erro ao processar parecer.";
+      setChangesModalError(msg);
+      setToast({ type: "error", title: "Falha no Envio", message: msg });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openSignSplitModal(work: WorkAdminItem, split: { id: string; name: string; role: string; share_percentage: number }) {
+    setSignModalSplit({
+      workId: work.id,
+      workTitle: work.title,
+      split,
+    });
+    setSignModalError("");
+  }
+
+  async function executeSignSplitAdmin() {
+    if (!signModalSplit) return;
+    setBusy(true);
+    setSignModalError("");
+    try {
+      const res = await fetch("/api/admin/musical-works", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "sign_split_sheet",
+          workId: signModalSplit.workId,
+          splitId: signModalSplit.split.id,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao homologar split.");
+
+      setReviewMsg(data.message);
+      setToast({
+        type: "success",
+        title: "Split Sheet Homologada",
+        message: data.message,
+      });
+      setSignModalSplit(null);
+      loadData();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao homologar quota-parte.";
+      setSignModalError(msg);
+      setToast({ type: "error", title: "Falha na Homologação", message: msg });
     } finally {
       setBusy(false);
     }
@@ -284,6 +385,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
 
   async function handleOpenDistModal() {
     setBusy(true);
+    setDistModalError("");
     try {
       const res = await fetch("/api/admin/musical-works?type=artists");
       if (res.ok) {
@@ -305,6 +407,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
     e.preventDefault();
     if (!distArtistId || distAmount <= 0) return;
     setBusy(true);
+    setDistModalError("");
     try {
       const res = await fetch("/api/admin/musical-works", {
         method: "POST",
@@ -322,35 +425,19 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao creditar royalties.");
+
       setReviewMsg(data.message);
+      setToast({
+        type: "success",
+        title: "Distribuição Creditada com Sucesso!",
+        message: data.message,
+      });
       setIsDistModalOpen(false);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Erro ao processar.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleSignSplitAdmin(workId: string, splitId: string) {
-    if (!confirm("Confirmar homologação e assinatura digital deste titular na Split Sheet?")) return;
-    setBusy(true);
-    try {
-      const res = await fetch("/api/admin/musical-works", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "sign_split_sheet",
-          workId,
-          splitId,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erro ao homologar split.");
-      setReviewMsg(data.message);
-      loadData();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Erro ao processar.");
+      const msg = err instanceof Error ? err.message : "Erro ao processar distribuição.";
+      setDistModalError(msg);
+      setToast({ type: "error", title: "Falha na Distribuição", message: msg });
     } finally {
       setBusy(false);
     }
@@ -392,10 +479,17 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao confirmar transferência.");
       setReviewMsg(data.message);
+      setToast({
+        type: "success",
+        title: "Transferência Confirmada com Sucesso!",
+        message: data.message,
+      });
       setConfirmModalPayout(null);
       loadData();
     } catch (err) {
-      setPayoutModalError(err instanceof Error ? err.message : "Erro ao processar.");
+      const msg = err instanceof Error ? err.message : "Erro ao processar.";
+      setPayoutModalError(msg);
+      setToast({ type: "error", title: "Falha na Confirmação", message: msg });
     } finally {
       setBusy(false);
     }
@@ -423,10 +517,17 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao recusar liquidação.");
       setReviewMsg(data.message);
+      setToast({
+        type: "success",
+        title: "Saque Recusado e Devolvido ao Artista",
+        message: data.message,
+      });
       setRejectModalPayout(null);
       loadData();
     } catch (err) {
-      setPayoutModalError(err instanceof Error ? err.message : "Erro ao processar.");
+      const msg = err instanceof Error ? err.message : "Erro ao processar.";
+      setPayoutModalError(msg);
+      setToast({ type: "error", title: "Falha na Recusa", message: msg });
     } finally {
       setBusy(false);
     }
@@ -570,9 +671,10 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           gap: 10,
           borderBottom: "2px solid #dfe6d8",
-          paddingBottom: 10,
+          paddingBottom: 12,
           marginBottom: 20,
         }}
       >
@@ -712,8 +814,8 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             </button>
           </div>
 
-          <div className="adm-panel" style={{ padding: 0, overflow: "hidden" }}>
-            <table className="adm-table">
+          <div style={{ width: "100%", overflowX: "auto", WebkitOverflowScrolling: "touch", borderRadius: 8, border: "1px solid #dfe6d8", background: "#fff", marginBottom: 24 }}>
+            <table className="adm-table" style={{ minWidth: 780, width: "100%", margin: 0 }}>
               <thead>
                 <tr>
                   <th>Obra / Composição</th>
@@ -772,7 +874,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                                   ) : (
                                     <button
                                       type="button"
-                                      onClick={() => work.id && handleSignSplitAdmin(work.id, s.id)}
+                                      onClick={() => work.id && openSignSplitModal(work, s)}
                                       style={{
                                         fontSize: 9,
                                         padding: "1px 5px",
@@ -901,8 +1003,8 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
 
       {/* TAB 2: LIVE CONCERTS & SETLISTS */}
       {activeTab === "concerts" && (
-        <div className="adm-panel" style={{ padding: 0, overflow: "hidden" }}>
-          <table className="adm-table">
+        <div style={{ width: "100%", overflowX: "auto", WebkitOverflowScrolling: "touch", borderRadius: 8, border: "1px solid #dfe6d8", background: "#fff", marginBottom: 24 }}>
+          <table className="adm-table" style={{ minWidth: 840, width: "100%", margin: 0 }}>
             <thead>
               <tr>
                 <th>Artista / Agrupamento</th>
@@ -966,7 +1068,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                             <button
                               type="button"
                               className="adm-button adm-button-sm adm-button-primary"
-                              onClick={() => handleLiquidateConcert(item)}
+                              onClick={() => openLiquidateConcertModal(item)}
                               disabled={busy}
                               title="Auditar alinhamento e creditar royalties ao artista"
                             >
@@ -976,7 +1078,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                               type="button"
                               className="adm-button adm-button-sm"
                               style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca" }}
-                              onClick={() => handleRequestConcertChanges(item)}
+                              onClick={() => openChangesConcertModal(item)}
                               disabled={busy}
                               title="Solicitar alterações ou comprovativo do concerto"
                             >
@@ -1039,8 +1141,8 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             </div>
           </div>
 
-          <div className="adm-panel" style={{ padding: 0, overflow: "hidden" }}>
-          <table className="adm-table">
+          <div style={{ width: "100%", overflowX: "auto", WebkitOverflowScrolling: "touch", borderRadius: 8, border: "1px solid #dfe6d8", background: "#fff", marginBottom: 24 }}>
+            <table className="adm-table" style={{ minWidth: 760, width: "100%", margin: 0 }}>
             <thead>
               <tr>
                 <th>Artista / Beneficiário</th>
@@ -1526,7 +1628,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
                   gap: 12,
                   background: "#f7faf5",
                   padding: "14px 18px",
@@ -1625,7 +1727,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                       onClick={() => {
                         const target = selectedConcert;
                         setSelectedConcert(null);
-                        handleRequestConcertChanges(target);
+                        openChangesConcertModal(target);
                       }}
                       disabled={busy}
                     >
@@ -1637,7 +1739,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                       onClick={() => {
                         const target = selectedConcert;
                         setSelectedConcert(null);
-                        handleLiquidateConcert(target);
+                        openLiquidateConcertModal(target);
                       }}
                       disabled={busy}
                     >
@@ -1964,6 +2066,458 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
           </div>
         </div>
       )}
+
+      {/* Modal 1: Liquidate Concert Dialog (No browser prompts) */}
+      {liquidateModalConcert && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 540,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 20px",
+                background: "#075941",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
+                <CheckCircle2 size={18} /> Auditar & Liquidar Direitos de Concerto
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLiquidateModalConcert(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: 22 }}>
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 8,
+                  padding: 14,
+                  marginBottom: 16,
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span style={{ color: "#166534" }}>Concerto:</span>
+                  <strong>{liquidateModalConcert.event_name}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span style={{ color: "#166534" }}>Artista / Beneficiário:</span>
+                  <strong>{liquidateModalConcert.artistName}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span style={{ color: "#166534" }}>Recinto / Promotor:</span>
+                  <span>{liquidateModalConcert.venue} ({liquidateModalConcert.promoter})</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 8, borderTop: "1px solid #dcfce7" }}>
+                  <span style={{ color: "#166534" }}>Obras Declaradas:</span>
+                  <span style={{ fontWeight: 700, color: "#166534" }}>{liquidateModalConcert.works_performed.length} obras no alinhamento</span>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 14 }}>
+                <label className="adm-field">
+                  <span style={{ fontWeight: 600, display: "block", marginBottom: 6, fontSize: 13 }}>
+                    Montante de Direitos a Creditar (MZN) *
+                  </span>
+                  <input
+                    type="number"
+                    min={100}
+                    step={100}
+                    value={liquidateAmount}
+                    onChange={(e) => setLiquidateAmount(Number(e.target.value))}
+                    disabled={busy}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #d1d5db",
+                      fontWeight: 700,
+                      fontSize: 16,
+                      color: "#075941",
+                    }}
+                  />
+                </label>
+              </div>
+
+              {/* Quick Preset Buttons */}
+              <div style={{ marginBottom: 16 }}>
+                <span style={{ fontSize: 11, color: "#6b7280", display: "block", marginBottom: 6 }}>
+                  Valores de Referência Rápida:
+                </span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {[2500, 5000, 10000, 25000, 50000].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setLiquidateAmount(val)}
+                      style={{
+                        padding: "4px 10px",
+                        borderRadius: 4,
+                        border: liquidateAmount === val ? "1.5px solid #075941" : "1px solid #e5e7eb",
+                        background: liquidateAmount === val ? "#eaf5ec" : "#f9fafb",
+                        color: liquidateAmount === val ? "#075941" : "#374151",
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {formatMZN(val)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {liquidateModalError && (
+                <div
+                  style={{
+                    background: "#fef2f2",
+                    color: "#991b1b",
+                    padding: "10px 14px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    marginBottom: 16,
+                  }}
+                >
+                  {liquidateModalError}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="adm-button"
+                  onClick={() => setLiquidateModalConcert(null)}
+                  disabled={busy}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="adm-button adm-button-primary"
+                  onClick={executeLiquidateConcert}
+                  disabled={busy || liquidateAmount <= 0}
+                >
+                  {busy ? <LoaderCircle size={14} className="adm-spin" /> : <Check size={14} />} Confirmar Liquidação de Direitos
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Request Concert Changes Dialog (No browser prompts) */}
+      {changesModalConcert && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 540,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 20px",
+                background: "#b45309",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
+                <AlertCircle size={18} /> Solicitar Correcções / Comprovativo do Concerto
+              </h3>
+              <button
+                type="button"
+                onClick={() => setChangesModalConcert(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: 22 }}>
+              <div
+                style={{
+                  background: "#fffbeb",
+                  border: "1px solid #fde68a",
+                  borderRadius: 8,
+                  padding: 14,
+                  marginBottom: 16,
+                  fontSize: 13,
+                  color: "#92400e",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span>Evento:</span>
+                  <strong>{changesModalConcert.event_name}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Artista:</span>
+                  <strong>{changesModalConcert.artistName}</strong>
+                </div>
+              </div>
+
+              {/* Suggestions chips */}
+              <div style={{ marginBottom: 14 }}>
+                <span style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6, color: "#374151" }}>
+                  Correcções Frequentes (clique para preencher):
+                </span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {[
+                    "Comprovativo ou cartaz oficial do espetáculo em falta.",
+                    "Retificar títulos ou ordenação do alinhamento executado.",
+                    "Indicar o promotor ou entidade organizadora oficial.",
+                    "Anexar alvará ou borderô de bilheteira do recinto.",
+                  ].map((motivo) => (
+                    <button
+                      key={motivo}
+                      type="button"
+                      onClick={() => setChangesNotes(motivo)}
+                      style={{
+                        fontSize: 11,
+                        padding: "4px 8px",
+                        background: changesNotes === motivo ? "#fef3c7" : "#f3f4f6",
+                        color: changesNotes === motivo ? "#92400e" : "#4b5563",
+                        border: `1px solid ${changesNotes === motivo ? "#fcd34d" : "#e5e7eb"}`,
+                        borderRadius: 4,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {motivo}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label className="adm-field">
+                  <span style={{ fontWeight: 600, display: "block", marginBottom: 6, fontSize: 13 }}>
+                    Parecer Técnico a Notificar ao Artista *
+                  </span>
+                  <textarea
+                    rows={4}
+                    value={changesNotes}
+                    onChange={(e) => setChangesNotes(e.target.value)}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #d1d5db",
+                      fontSize: 13,
+                    }}
+                  />
+                </label>
+              </div>
+
+              {changesModalError && (
+                <div
+                  style={{
+                    background: "#fef2f2",
+                    color: "#991b1b",
+                    padding: "10px 14px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    marginBottom: 16,
+                  }}
+                >
+                  {changesModalError}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="adm-button"
+                  onClick={() => setChangesModalConcert(null)}
+                  disabled={busy}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="adm-button"
+                  style={{ background: "#b45309", color: "#fff", border: "none" }}
+                  onClick={executeRequestConcertChanges}
+                  disabled={busy || !changesNotes.trim()}
+                >
+                  {busy ? <LoaderCircle size={14} className="adm-spin" /> : <Send size={14} />} Enviar Parecer ao Artista
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Sign Split Sheet Dialog (No browser confirm/alert) */}
+      {signModalSplit && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 520,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 20px",
+                background: "#075941",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
+                <ShieldCheck size={18} /> Homologar Titularidade na Split Sheet
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSignModalSplit(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: 22 }}>
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 8,
+                  padding: 16,
+                  marginBottom: 16,
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Obra / Composição:</span>
+                  <strong>{signModalSplit.workTitle}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Co-autor / Titular:</span>
+                  <strong>{signModalSplit.split.name}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Função na Obra:</span>
+                  <span>{signModalSplit.split.role}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 8, borderTop: "1px solid #dcfce7" }}>
+                  <span style={{ color: "#166534", fontWeight: 700 }}>Quota-Parte Patrimonial:</span>
+                  <span style={{ fontSize: 16, fontWeight: 800, color: "#166534" }}>
+                    {signModalSplit.split.share_percentage}%
+                  </span>
+                </div>
+              </div>
+
+              <p style={{ margin: "0 0 16px", fontSize: 12, color: "#4b5563", lineHeight: 1.5 }}>
+                Como entidade de gestão de direitos de autor, ao homologar esta partilha, a quota-parte fica oficialmente reconhecida e ratificada para cálculo e distribuição de proventos de execução pública.
+              </p>
+
+              {signModalError && (
+                <div
+                  style={{
+                    background: "#fef2f2",
+                    color: "#991b1b",
+                    padding: "10px 14px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    marginBottom: 16,
+                  }}
+                >
+                  {signModalError}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="adm-button"
+                  onClick={() => setSignModalSplit(null)}
+                  disabled={busy}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="adm-button adm-button-primary"
+                  onClick={executeSignSplitAdmin}
+                  disabled={busy}
+                >
+                  {busy ? <LoaderCircle size={14} className="adm-spin" /> : <Check size={14} />} Confirmar Homologação
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Toast Notification HUD */}
+      <ToastHUD toast={toast} onClose={() => setToast(null)} />
     </>
   );
 }

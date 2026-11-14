@@ -23,6 +23,7 @@ import {
 import type { MusicalWorkMetadata } from "@/lib/musical-works";
 import { WorkRegistrationModal } from "./work-registration-modal";
 import { OfficialWorkCertificate } from "./official-work-certificate";
+import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
 
 interface MusicalWorksManagerProps {
   initialWorks: MusicalWorkMetadata[];
@@ -41,6 +42,16 @@ export function MusicalWorksManager({
   const [editingWork, setEditingWork] = useState<MusicalWorkMetadata | null>(null);
   const [certificateWork, setCertificateWork] = useState<MusicalWorkMetadata | null>(null);
   const [viewingLyricsWork, setViewingLyricsWork] = useState<MusicalWorkMetadata | null>(null);
+
+  // Split signing dialog states (replaces browser confirm/alert)
+  const [signingSplitModal, setSigningSplitModal] = useState<{
+    workId: string;
+    workTitle: string;
+    split: { id: string; name: string; role: string; share_percentage: number };
+  } | null>(null);
+  const [signingSplitError, setSigningSplitError] = useState("");
+  const [busySign, setBusySign] = useState(false);
+  const [toast, setToast] = useState<ToastFeedback | null>(null);
 
   async function fetchWorks() {
     try {
@@ -80,31 +91,57 @@ export function MusicalWorksManager({
     return true;
   });
 
-  async function handleSignSplit(workId: string, splitId: string) {
-    if (!confirm("Confirmar a assinatura e ratificação digital dos direitos deste titular na obra?")) return;
+  function openSignSplitModal(work: MusicalWorkMetadata, split: { id: string; name: string; role: string; share_percentage: number }) {
+    if (!work.id) return;
+    setSigningSplitModal({
+      workId: work.id,
+      workTitle: work.title,
+      split,
+    });
+    setSigningSplitError("");
+  }
+
+  async function executeSignSplit() {
+    if (!signingSplitModal) return;
+    setBusySign(true);
+    setSigningSplitError("");
+    const { workId, split } = signingSplitModal;
+
     try {
       const res = await fetch("/api/artist/musical-works", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workId, splitId }),
+        body: JSON.stringify({ workId, splitId: split.id }),
       });
-      if (res.ok) {
-        setWorks((prev) =>
-          prev.map((w) => {
-            if (w.id === workId) {
-              return {
-                ...w,
-                splits: w.splits.map((s) =>
-                  s.id === splitId ? { ...s, signature_status: "signed", signed_at: new Date().toISOString() } : s
-                ),
-              };
-            }
-            return w;
-          })
-        );
-      }
-    } catch {
-      alert("Erro ao assinar split.");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao assinar split.");
+
+      setWorks((prev) =>
+        prev.map((w) => {
+          if (w.id === workId) {
+            return {
+              ...w,
+              splits: w.splits.map((s) =>
+                s.id === split.id ? { ...s, signature_status: "signed", signed_at: new Date().toISOString() } : s
+              ),
+            };
+          }
+          return w;
+        })
+      );
+
+      setToast({
+        type: "success",
+        title: "Split Sheet Assinada com Sucesso!",
+        message: `A sua quota-parte de ${split.share_percentage}% na obra "${signingSplitModal.workTitle}" foi ratificada e registada digitalmente.`,
+      });
+      setSigningSplitModal(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao processar assinatura digital.";
+      setSigningSplitError(msg);
+      setToast({ type: "error", title: "Falha na Assinatura", message: msg });
+    } finally {
+      setBusySign(false);
     }
   }
 
@@ -557,7 +594,7 @@ export function MusicalWorksManager({
                           ) : (
                             <button
                               type="button"
-                              onClick={() => work.id && handleSignSplit(work.id, s.id)}
+                              onClick={() => openSignSplitModal(work, s)}
                               style={{
                                 background: "#fff",
                                 border: "1px solid #d4a72c",
@@ -737,6 +774,129 @@ export function MusicalWorksManager({
           </div>
         </div>
       )}
+
+      {/* Split Signing Modal (Replaces browser confirm/alert) */}
+      {signingSplitModal && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 520,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 20px",
+                background: "#075941",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
+                <ShieldCheck size={18} /> Ratificar & Assinar Split Sheet
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSigningSplitModal(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: 22 }}>
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 8,
+                  padding: 16,
+                  marginBottom: 16,
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Obra Musical:</span>
+                  <strong>{signingSplitModal.workTitle}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Titular / Co-autor:</span>
+                  <strong>{signingSplitModal.split.name}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Contribuição Artística:</span>
+                  <span>{signingSplitModal.split.role}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 8, borderTop: "1px solid #dcfce7" }}>
+                  <span style={{ color: "#166534", fontWeight: 700 }}>Percentagem de Titularidade:</span>
+                  <span style={{ fontSize: 16, fontWeight: 800, color: "#166534" }}>
+                    {signingSplitModal.split.share_percentage}%
+                  </span>
+                </div>
+              </div>
+
+              <p style={{ margin: "0 0 16px", fontSize: 12, color: "#4b5563", lineHeight: 1.5 }}>
+                Declaro, para os devidos efeitos legais e perante a KAYALAMI (Sociedade de Gestão Colectiva), que reconheço e aceito de boa fé a partilha patrimonial estipulada nesta Split Sheet sobre a presente composição musical.
+              </p>
+
+              {signingSplitError && (
+                <div
+                  style={{
+                    background: "#fef2f2",
+                    color: "#991b1b",
+                    padding: "10px 14px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    marginBottom: 16,
+                  }}
+                >
+                  {signingSplitError}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="button button-outline button-sm"
+                  onClick={() => setSigningSplitModal(null)}
+                  disabled={busySign}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="button button-primary button-sm"
+                  onClick={executeSignSplit}
+                  disabled={busySign}
+                >
+                  {busySign ? "A assinar digitalmente..." : "Assinar Digitalmente"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Toast Notification HUD */}
+      <ToastHUD toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }
