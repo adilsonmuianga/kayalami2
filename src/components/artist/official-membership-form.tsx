@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Printer, ShieldCheck, Music } from 'lucide-react';
-import type { ArtistMembershipData } from '@/lib/membership';
+import { type ArtistMembershipData, generateMemberRef } from '@/lib/membership';
 import { KAYALAMI_OFFICIAL_LOGO_BASE64 } from '@/lib/logo-data';
 import { InstitutionalQrCode } from '@/components/common/institutional-qr-code';
 import './official-statement.css';
@@ -20,7 +20,7 @@ export function OfficialMembershipForm({
   memberId,
   issuedAt,
 }: OfficialMembershipFormProps) {
-  const docRef = `KYL-MEM-${memberId.slice(0, 8).toUpperCase()}-${new Date().getFullYear()}`;
+  const docRef = generateMemberRef(memberId);
   const verificationUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/verificar?codigo=${encodeURIComponent(docRef)}`

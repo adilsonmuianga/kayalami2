@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import "./official-statement.css";
 import type { MusicalWorkMetadata } from "@/lib/musical-works";
-import { formatMZN } from "@/lib/musical-works";
+import { formatMZN, generateWorkRegistrationCode } from "@/lib/musical-works";
 import { InstitutionalQrCode } from "@/components/common/institutional-qr-code";
 
 interface OfficialWorkCertificateProps {
@@ -41,7 +41,9 @@ export function OfficialWorkCertificate({
         year: "numeric",
       });
 
-  const regCode = work.registration_code || "KYL-OBR-2026-PENDENTE";
+  const regCode =
+    work.registration_code ||
+    (work.id ? generateWorkRegistrationCode(work.id) : `KYL-OBR-${new Date().getFullYear()}-0001`);
   const verificationUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/verificar?codigo=${encodeURIComponent(regCode)}`

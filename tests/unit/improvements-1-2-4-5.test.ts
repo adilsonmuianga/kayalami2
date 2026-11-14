@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { generateQrCodeSvg, generateQrCodeDataUrl } from "@/lib/qr-code";
 import { calculateRoyaltyLedger, type RoyaltyPayout } from "@/lib/royalties";
-import { membershipFormSchema } from "@/lib/membership";
+import { membershipFormSchema, generateMemberRef, generateTaxStatementRef } from "@/lib/membership";
+import { generateWorkRegistrationCode } from "@/lib/musical-works";
 
 describe("Melhorias 1, 2, 4, 5 — Validações Unitárias", () => {
   it("Melhoria 1: Suporta carteiras móveis Moçambicanas (M-Pesa & E-Mola) no schema de inscrição", () => {
@@ -88,5 +89,28 @@ describe("Melhorias 1, 2, 4, 5 — Validações Unitárias", () => {
 
     const dataUrl = await generateQrCodeDataUrl(testUrl);
     expect(dataUrl.startsWith("data:image/png;base64,")).toBe(true);
+  });
+
+  it("Melhoria 2: Garante referências únicas e sem colisão entre Smollt e Benjamin", () => {
+    const smolltArtistId = "b0000000-0000-4000-8000-000000000001";
+    const benjaminArtistId = "b0000000-0000-4000-8000-000000000011";
+
+    const smolltRef = generateMemberRef(smolltArtistId, 2026);
+    const benjaminRef = generateMemberRef(benjaminArtistId, 2026);
+
+    expect(smolltRef).not.toBe(benjaminRef);
+    expect(smolltRef).toBe("KYL-MEM-B000000001-2026");
+    expect(benjaminRef).toBe("KYL-MEM-B000000011-2026");
+
+    const smolltTax = generateTaxStatementRef(smolltArtistId, 2026);
+    const benjaminTax = generateTaxStatementRef(benjaminArtistId, 2026);
+    expect(smolltTax).not.toBe(benjaminTax);
+    expect(smolltTax).toBe("KYL-AT-B000000001-2026");
+    expect(benjaminTax).toBe("KYL-AT-B000000011-2026");
+
+    const workCodeFromSeq = generateWorkRegistrationCode(1);
+    const workCodeFromUuid = generateWorkRegistrationCode("c0000000-0000-4000-8000-000000000005");
+    expect(workCodeFromSeq).toBe("KYL-OBR-2026-0001");
+    expect(workCodeFromUuid).toBe("KYL-OBR-2026-C000000005");
   });
 });

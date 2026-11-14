@@ -156,10 +156,15 @@ export function calculateSplitSum(splits: WorkSplitItem[]): number {
   return splits.reduce((acc, curr) => acc + (Number(curr.share_percentage) || 0), 0);
 }
 
-export function generateWorkRegistrationCode(sequenceNumber: number): string {
+export function generateWorkRegistrationCode(refOrSeq: number | string): string {
   const year = new Date().getFullYear();
-  const seq = String(sequenceNumber).padStart(4, "0");
-  return `KYL-OBR-${year}-${seq}`;
+  if (typeof refOrSeq === "number") {
+    const seq = String(refOrSeq).padStart(4, "0");
+    return `KYL-OBR-${year}-${seq}`;
+  }
+  const clean = String(refOrSeq).replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const token = clean.length >= 10 ? `${clean.slice(0, 4)}${clean.slice(-6)}` : clean.slice(0, 8);
+  return `KYL-OBR-${year}-${token}`;
 }
 
 export function parseWorkMetadata(rawDescription: string | null | undefined): MusicalWorkMetadata | null {

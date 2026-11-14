@@ -352,42 +352,69 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Identificadores de liquidação em falta." }, { status: 400 });
     }
 
-    const { data: priv } = await supabase
+    const { data: priv, error: privError } = await supabase
       .from("artist_private_details")
       .select("membership_notes")
       .eq("artist_id", artistId)
       .maybeSingle();
 
-    if (!priv?.membership_notes) {
-      return NextResponse.json({ error: "Registo não encontrado." }, { status: 404 });
+    if (privError) {
+      return NextResponse.json({ error: `Erro ao obter registo: ${privError.message}` }, { status: 500 });
     }
 
-    const notesObj = JSON.parse(priv.membership_notes);
-    if (Array.isArray(notesObj.royalty_payouts)) {
-      let paidPayout: Record<string, unknown> | null = null;
-      const ref = parsed.data.receiptRef || `TRF-KYL-${Date.now().toString(36).toUpperCase()}`;
+    if (!priv?.membership_notes) {
+      return NextResponse.json({ error: "Registo do artista ou ficha de inscrição não encontrada." }, { status: 404 });
+    }
 
-      notesObj.royalty_payouts = notesObj.royalty_payouts.map((p: Record<string, unknown>) => {
-        if (p.id === payoutId) {
-          paidPayout = {
-            ...p,
-            status: "paid",
-            paid_at: new Date().toISOString(),
-            receipt_ref: ref,
-          };
-          return paidPayout;
-        }
-        return p;
-      });
+    let notesObj: Record<string, unknown> = {};
+    try {
+      notesObj = JSON.parse(priv.membership_notes);
+    } catch {
+      return NextResponse.json({ error: "Ficha de inscrição com formato inválido." }, { status: 400 });
+    }
 
-      await supabase
-        .from("artist_private_details")
-        .update({ membership_notes: JSON.stringify(notesObj) })
-        .eq("artist_id", artistId);
+    if (!Array.isArray(notesObj.royalty_payouts)) {
+      return NextResponse.json({ error: "Nenhum pedido de liquidação registado para este artista." }, { status: 404 });
+    }
 
-      const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).single();
+    let paidPayout: Record<string, unknown> | null = null;
+    const ref = parsed.data.receiptRef?.trim() || `TRF-KYL-${Date.now().toString(36).toUpperCase()}`;
+
+    notesObj.royalty_payouts = notesObj.royalty_payouts.map((p: Record<string, unknown>) => {
+      if (String(p.id) === String(payoutId)) {
+        paidPayout = {
+          ...p,
+          status: "paid",
+          paid_at: new Date().toISOString(),
+          receipt_ref: ref,
+        };
+        return paidPayout;
+      }
+      return p;
+    });
+
+    if (!paidPayout) {
+      return NextResponse.json({ error: `Pedido de liquidação [${payoutId}] não encontrado no registo do artista.` }, { status: 404 });
+    }
+
+    const nowIso = new Date().toISOString();
+    const { error: updateError } = await supabase
+      .from("artist_private_details")
+      .update({
+        membership_notes: JSON.stringify(notesObj),
+        updated_at: nowIso,
+      })
+      .eq("artist_id", artistId);
+
+    if (updateError) {
+      console.error("[confirm_payout] Error updating artist_private_details:", updateError);
+      return NextResponse.json({ error: `Falha ao gravar na base de dados: ${updateError.message}` }, { status: 500 });
+    }
+
+    try {
+      const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).maybeSingle();
       if (art?.owner_id) {
-        const amountStr = paidPayout ? formatMZN(Number((paidPayout as any).amount) || 0) : "";
+        const amountStr = formatMZN(Number((paidPayout as any).amount) || 0);
         const method = (paidPayout as any)?.payout_method || "bank_transfer";
         const mobile = (paidPayout as any)?.mobile_number || "";
         const nibStr = (paidPayout as any)?.nib || "";
@@ -404,10 +431,17 @@ export async function POST(request: NextRequest) {
           message: `A sua transferência de royalties no valor de ${amountStr} foi executada para a sua ${destDesc}. Referência da operação: ${ref}. O seu saldo foi devidamente liquidado.`,
         });
       }
-
-      revalidatePath("/artista/royalties");
-      return NextResponse.json({ message: "Transferência confirmada com sucesso! O valor foi deduzido do saldo do artista." });
+    } catch (notifErr) {
+      console.warn("[confirm_payout] Notification insertion skipped:", notifErr);
     }
+
+    revalidatePath("/artista/royalties");
+    revalidatePath("/admin/obras-musicais");
+    return NextResponse.json({
+      success: true,
+      message: `Transferência confirmada com sucesso! O valor de ${formatMZN(Number((paidPayout as any).amount) || 0)} foi liquidado.`,
+      payout: paidPayout,
+    });
   }
 
   if (action === "reject_payout") {
@@ -415,52 +449,86 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Identificadores de liquidação em falta." }, { status: 400 });
     }
 
-    const { data: priv } = await supabase
+    const { data: priv, error: privError } = await supabase
       .from("artist_private_details")
       .select("membership_notes")
       .eq("artist_id", artistId)
       .maybeSingle();
 
-    if (!priv?.membership_notes) {
-      return NextResponse.json({ error: "Registo não encontrado." }, { status: 404 });
+    if (privError) {
+      return NextResponse.json({ error: `Erro ao obter registo: ${privError.message}` }, { status: 500 });
     }
 
-    const notesObj = JSON.parse(priv.membership_notes);
-    if (Array.isArray(notesObj.royalty_payouts)) {
-      let rejectedPayout: Record<string, unknown> | null = null;
-      const reason = parsed.data.rejectReason || "Dados bancários não validados ou insuficientes.";
+    if (!priv?.membership_notes) {
+      return NextResponse.json({ error: "Registo do artista ou ficha de inscrição não encontrada." }, { status: 404 });
+    }
 
-      notesObj.royalty_payouts = notesObj.royalty_payouts.map((p: Record<string, unknown>) => {
-        if (p.id === payoutId) {
-          rejectedPayout = {
-            ...p,
-            status: "rejected",
-            rejected_at: new Date().toISOString(),
-            reject_reason: reason,
-          };
-          return rejectedPayout;
-        }
-        return p;
-      });
+    let notesObj: Record<string, unknown> = {};
+    try {
+      notesObj = JSON.parse(priv.membership_notes);
+    } catch {
+      return NextResponse.json({ error: "Ficha de inscrição com formato inválido." }, { status: 400 });
+    }
 
-      await supabase
-        .from("artist_private_details")
-        .update({ membership_notes: JSON.stringify(notesObj) })
-        .eq("artist_id", artistId);
+    if (!Array.isArray(notesObj.royalty_payouts)) {
+      return NextResponse.json({ error: "Nenhum pedido de liquidação registado para este artista." }, { status: 404 });
+    }
 
-      const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).single();
+    let rejectedPayout: Record<string, unknown> | null = null;
+    const reason = parsed.data.rejectReason?.trim() || "Dados bancários ou de carteira móvel inválidos / insuficientes.";
+
+    notesObj.royalty_payouts = notesObj.royalty_payouts.map((p: Record<string, unknown>) => {
+      if (String(p.id) === String(payoutId)) {
+        rejectedPayout = {
+          ...p,
+          status: "rejected",
+          rejected_at: new Date().toISOString(),
+          reject_reason: reason,
+        };
+        return rejectedPayout;
+      }
+      return p;
+    });
+
+    if (!rejectedPayout) {
+      return NextResponse.json({ error: `Pedido de liquidação [${payoutId}] não encontrado para recusa.` }, { status: 404 });
+    }
+
+    const nowIso = new Date().toISOString();
+    const { error: updateError } = await supabase
+      .from("artist_private_details")
+      .update({
+        membership_notes: JSON.stringify(notesObj),
+        updated_at: nowIso,
+      })
+      .eq("artist_id", artistId);
+
+    if (updateError) {
+      console.error("[reject_payout] Error updating artist_private_details:", updateError);
+      return NextResponse.json({ error: `Falha ao gravar na base de dados: ${updateError.message}` }, { status: 500 });
+    }
+
+    try {
+      const { data: art } = await supabase.from("artists").select("owner_id").eq("id", artistId).maybeSingle();
       if (art?.owner_id) {
-        const amountStr = rejectedPayout ? formatMZN(Number((rejectedPayout as any).amount) || 0) : "";
+        const amountStr = formatMZN(Number((rejectedPayout as any).amount) || 0);
         await supabase.from("system_notifications").insert({
           user_id: art.owner_id,
           title: "Transferência de Royalties Devolvida ao Saldo",
           message: `O seu pedido de levantamento de ${amountStr} não pôde ser transferido (${reason}). O montante foi totalmente reposto no seu saldo disponível para nova solicitação.`,
         });
       }
-
-      revalidatePath("/artista/royalties");
-      return NextResponse.json({ message: "Transferência recusada e montante devolvido ao saldo disponível do artista." });
+    } catch (notifErr) {
+      console.warn("[reject_payout] Notification insertion skipped:", notifErr);
     }
+
+    revalidatePath("/artista/royalties");
+    revalidatePath("/admin/obras-musicais");
+    return NextResponse.json({
+      success: true,
+      message: `Transferência recusada e montante de ${formatMZN(Number((rejectedPayout as any).amount) || 0)} devolvido ao saldo disponível do artista.`,
+      payout: rejectedPayout,
+    });
   }
 
   if (action === "distribute_royalties") {

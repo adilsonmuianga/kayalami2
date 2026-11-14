@@ -168,3 +168,19 @@ export const RIGHTS_CATEGORIES = [
   { id: "produtor_fonografico", label: "Produtor Fonográfico (Master Owner)" },
   { id: "herdeiro", label: "Herdeiro / Sucessor Legal" }
 ];
+
+export function generateMemberRef(artistId: string, year?: number): string {
+  if (!artistId) return `KYL-MEM-${year || new Date().getFullYear()}-0001`;
+  const clean = artistId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const yr = year || new Date().getFullYear();
+  const token = clean.length >= 10 ? `${clean.slice(0, 4)}${clean.slice(-6)}` : clean.slice(0, 8);
+  return `KYL-MEM-${token}-${yr}`;
+}
+
+export function generateTaxStatementRef(artistId: string, year?: number): string {
+  if (!artistId) return `KYL-AT-${year || new Date().getFullYear()}-0001`;
+  const clean = artistId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const yr = year || new Date().getFullYear();
+  const token = clean.length >= 10 ? `${clean.slice(0, 4)}${clean.slice(-6)}` : clean.slice(0, 8);
+  return `KYL-AT-${token}-${yr}`;
+}

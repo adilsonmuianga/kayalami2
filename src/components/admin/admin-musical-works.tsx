@@ -118,6 +118,13 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
   // Concert modal state
   const [selectedConcert, setSelectedConcert] = useState<ConcertAdminItem | null>(null);
 
+  // Payout modals
+  const [confirmModalPayout, setConfirmModalPayout] = useState<PayoutAdminItem | null>(null);
+  const [rejectModalPayout, setRejectModalPayout] = useState<PayoutAdminItem | null>(null);
+  const [payoutReceiptRef, setPayoutReceiptRef] = useState("");
+  const [payoutRejectReason, setPayoutRejectReason] = useState("Dados bancários ou número de carteira móvel inválidos / inexistentes");
+  const [payoutModalError, setPayoutModalError] = useState("");
+
   const canPublish = roles.some((r) => ["super_admin", "admin", "publisher", "editor"].includes(r));
 
   async function loadData() {
@@ -349,72 +356,77 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
     }
   }
 
-  async function handleConfirmPayout(item: PayoutAdminItem) {
-    const dest =
-      item.payout_method === "mpesa"
-        ? `M-Pesa (${item.mobile_number})`
-        : item.payout_method === "emola"
-        ? `E-Mola (${item.mobile_number})`
-        : `NIB ${item.nib}`;
+  function openConfirmPayoutModal(item: PayoutAdminItem) {
     const defaultRef =
       item.payout_method === "mpesa"
         ? `MP-${Date.now().toString(36).toUpperCase()}`
         : item.payout_method === "emola"
         ? `EM-${Date.now().toString(36).toUpperCase()}`
         : `TRF-${(item.bank_name || "BIM").slice(0, 3).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+    setPayoutReceiptRef(defaultRef);
+    setPayoutModalError("");
+    setConfirmModalPayout(item);
+  }
 
-    const ref = prompt(
-      `Confirmar que a transferência de ${formatMZN(item.amount)} para ${dest} foi executada.\n\nIndique a referência / comprovativo da operação (opcional):`,
-      defaultRef
-    );
-    if (ref === null) return;
+  function openRejectPayoutModal(item: PayoutAdminItem) {
+    setPayoutRejectReason("Dados bancários ou número de carteira móvel inválidos / inexistentes");
+    setPayoutModalError("");
+    setRejectModalPayout(item);
+  }
+
+  async function executeConfirmPayout() {
+    if (!confirmModalPayout) return;
     setBusy(true);
+    setPayoutModalError("");
     try {
       const res = await fetch("/api/admin/musical-works", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "confirm_payout",
-          artistId: item.artistId,
-          payoutId: item.id,
-          receiptRef: ref.trim() || defaultRef,
+          artistId: confirmModalPayout.artistId,
+          payoutId: confirmModalPayout.id,
+          receiptRef: payoutReceiptRef.trim(),
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erro ao confirmar.");
+      if (!res.ok) throw new Error(data.error || "Erro ao confirmar transferência.");
       setReviewMsg(data.message);
+      setConfirmModalPayout(null);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Erro ao processar.");
+      setPayoutModalError(err instanceof Error ? err.message : "Erro ao processar.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleRejectPayout(item: PayoutAdminItem) {
-    const reason = prompt(
-      `Motivo da recusa para a devolução do montante de ${formatMZN(item.amount)} ao saldo do artista:`,
-      "Dados bancários / NIB inválidos"
-    );
-    if (!reason) return;
+  async function executeRejectPayout() {
+    if (!rejectModalPayout) return;
+    if (!payoutRejectReason.trim()) {
+      setPayoutModalError("Indique o motivo da recusa.");
+      return;
+    }
     setBusy(true);
+    setPayoutModalError("");
     try {
       const res = await fetch("/api/admin/musical-works", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "reject_payout",
-          artistId: item.artistId,
-          payoutId: item.id,
-          rejectReason: reason.trim(),
+          artistId: rejectModalPayout.artistId,
+          payoutId: rejectModalPayout.id,
+          rejectReason: payoutRejectReason.trim(),
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erro ao recusar.");
+      if (!res.ok) throw new Error(data.error || "Erro ao recusar liquidação.");
       setReviewMsg(data.message);
+      setRejectModalPayout(null);
       loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Erro ao processar.");
+      setPayoutModalError(err instanceof Error ? err.message : "Erro ao processar.");
     } finally {
       setBusy(false);
     }
@@ -1122,7 +1134,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                           <button
                             type="button"
                             className="adm-button adm-button-sm adm-button-primary"
-                            onClick={() => handleConfirmPayout(item)}
+                            onClick={() => openConfirmPayoutModal(item)}
                             disabled={busy}
                             title="Confirmar transferência e deduzir do saldo do artista"
                           >
@@ -1132,7 +1144,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                             type="button"
                             className="adm-button adm-button-sm"
                             style={{ background: "#fef2f2", color: "#991b1b", border: "1px solid #fecaca" }}
-                            onClick={() => handleRejectPayout(item)}
+                            onClick={() => openRejectPayoutModal(item)}
                             disabled={busy}
                             title="Recusar e devolver o montante ao saldo disponível do artista"
                           >
@@ -1633,6 +1645,320 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                     </button>
                   </>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Payout Modal */}
+      {confirmModalPayout && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 520,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 20px",
+                background: "#075941",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
+                <CheckCircle2 size={18} /> Confirmar Transferência de Royalties
+              </h3>
+              <button
+                type="button"
+                onClick={() => setConfirmModalPayout(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: 22 }}>
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 8,
+                  padding: 16,
+                  marginBottom: 18,
+                  fontSize: 13,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Artista / Beneficiário:</span>
+                  <strong>{confirmModalPayout.artistName}</strong>
+                </div>
+                {confirmModalPayout.account_holder && (
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#166534" }}>Titular da Conta / Carteira:</span>
+                    <strong>{confirmModalPayout.account_holder}</strong>
+                  </div>
+                )}
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ color: "#166534" }}>Destino do Pagamento:</span>
+                  <strong>
+                    {confirmModalPayout.payout_method === "mpesa"
+                      ? `M-Pesa (Vodacom) • ${confirmModalPayout.mobile_number}`
+                      : confirmModalPayout.payout_method === "emola"
+                      ? `E-Mola (Movitel) • ${confirmModalPayout.mobile_number}`
+                      : `NIB ${confirmModalPayout.nib || "—"} (${confirmModalPayout.bank_name || "Banco"})`}
+                  </strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 8, borderTop: "1px solid #dcfce7" }}>
+                  <span style={{ color: "#166534", fontWeight: 700 }}>Montante a Liquidar:</span>
+                  <span style={{ fontSize: 17, fontWeight: 800, color: "#166534" }}>
+                    {formatMZN(confirmModalPayout.amount)}
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label className="adm-field">
+                  <span style={{ fontWeight: 600, display: "block", marginBottom: 6, fontSize: 13 }}>
+                    Referência / Comprovativo da Operação *
+                  </span>
+                  <input
+                    type="text"
+                    value={payoutReceiptRef}
+                    onChange={(e) => setPayoutReceiptRef(e.target.value)}
+                    placeholder="Ex: MP-ABC123XY ou TRF-BIM-987"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #d1d5db",
+                      fontFamily: "monospace",
+                      fontSize: 14,
+                    }}
+                  />
+                  <small style={{ color: "#6b7280", marginTop: 4, display: "block", fontSize: 11 }}>
+                    Código de identificação da transação bancária ou carteira móvel para arquivo contabilístico.
+                  </small>
+                </label>
+              </div>
+
+              {payoutModalError && (
+                <div
+                  style={{
+                    background: "#fef2f2",
+                    color: "#991b1b",
+                    padding: "10px 14px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    marginBottom: 16,
+                  }}
+                >
+                  {payoutModalError}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="adm-button"
+                  onClick={() => setConfirmModalPayout(null)}
+                  disabled={busy}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="adm-button adm-button-primary"
+                  onClick={executeConfirmPayout}
+                  disabled={busy || !payoutReceiptRef.trim()}
+                >
+                  {busy ? <LoaderCircle size={14} className="ka-spin" /> : <Check size={14} />} Confirmar Transferência
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Payout Modal */}
+      {rejectModalPayout && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(10, 24, 18, 0.78)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 520,
+              background: "#fff",
+              borderRadius: 12,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "16px 20px",
+                background: "#991b1b",
+                color: "#fff",
+              }}
+            >
+              <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
+                <AlertCircle size={18} /> Recusar e Devolver ao Saldo
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRejectModalPayout(null)}
+                style={{ background: "transparent", border: "none", color: "#fff", cursor: "pointer", fontSize: 16 }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ padding: 22 }}>
+              <div
+                style={{
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  borderRadius: 8,
+                  padding: 14,
+                  marginBottom: 16,
+                  fontSize: 13,
+                  color: "#7f1d1d",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span>Artista:</span>
+                  <strong>{rejectModalPayout.artistName}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                  <span>Valor a devolver ao saldo:</span>
+                  <strong style={{ fontSize: 15 }}>{formatMZN(rejectModalPayout.amount)}</strong>
+                </div>
+                <div style={{ fontSize: 11, color: "#991b1b", marginTop: 8 }}>
+                  Ao recusar, o montante total será reposto imediatamente no saldo disponível do artista.
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 12 }}>
+                <span style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 6, color: "#374151" }}>
+                  Motivos Frequentes (clique para preencher):
+                </span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {[
+                    "Dados bancários / NIB incorreto",
+                    "Número de carteira móvel inválido",
+                    "Titular não coincide com o artista",
+                    "Conta bancária inativa / suspensa",
+                    "Pedido duplicado ou cancelado",
+                  ].map((motivo) => (
+                    <button
+                      key={motivo}
+                      type="button"
+                      onClick={() => setPayoutRejectReason(motivo)}
+                      style={{
+                        fontSize: 11,
+                        padding: "4px 8px",
+                        background: payoutRejectReason === motivo ? "#fee2e2" : "#f3f4f6",
+                        color: payoutRejectReason === motivo ? "#991b1b" : "#4b5563",
+                        border: `1px solid ${payoutRejectReason === motivo ? "#fca5a5" : "#e5e7eb"}`,
+                        borderRadius: 4,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {motivo}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label className="adm-field">
+                  <span style={{ fontWeight: 600, display: "block", marginBottom: 6, fontSize: 13 }}>
+                    Motivo da Recusa a Notificar ao Artista *
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={payoutRejectReason}
+                    onChange={(e) => setPayoutRejectReason(e.target.value)}
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #d1d5db",
+                      fontSize: 13,
+                    }}
+                  />
+                </label>
+              </div>
+
+              {payoutModalError && (
+                <div
+                  style={{
+                    background: "#fef2f2",
+                    color: "#991b1b",
+                    padding: "10px 14px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    marginBottom: 16,
+                  }}
+                >
+                  {payoutModalError}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+                <button
+                  type="button"
+                  className="adm-button"
+                  onClick={() => setRejectModalPayout(null)}
+                  disabled={busy}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="adm-button"
+                  style={{ background: "#dc2626", color: "#fff", border: "none" }}
+                  onClick={executeRejectPayout}
+                  disabled={busy || !payoutRejectReason.trim()}
+                >
+                  {busy ? <LoaderCircle size={14} className="ka-spin" /> : <X size={14} />} Recusar e Devolver ao Saldo
+                </button>
               </div>
             </div>
           </div>

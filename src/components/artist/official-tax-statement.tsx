@@ -4,6 +4,7 @@ import React from 'react';
 import { Printer, ShieldCheck, Landmark, ReceiptText, FileCheck } from 'lucide-react';
 import { KAYALAMI_OFFICIAL_LOGO_BASE64 } from '@/lib/logo-data';
 import { formatMZN } from '@/lib/musical-works';
+import { generateTaxStatementRef } from '@/lib/membership';
 import { InstitutionalQrCode } from '@/components/common/institutional-qr-code';
 import './official-statement.css';
 
@@ -28,7 +29,7 @@ export function OfficialTaxStatement({
   totalGrossMzn = 84500,
   issuedAt,
 }: OfficialTaxStatementProps) {
-  const docRef = `KYL-AT-${memberId.slice(0, 8).toUpperCase()}-${fiscalYear}`;
+  const docRef = generateTaxStatementRef(memberId, fiscalYear);
   const verificationUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/verificar?codigo=${encodeURIComponent(docRef)}`

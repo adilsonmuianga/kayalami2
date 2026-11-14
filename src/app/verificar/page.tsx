@@ -16,7 +16,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { parseWorkMetadata } from "@/lib/musical-works";
+import { parseWorkMetadata, generateWorkRegistrationCode } from "@/lib/musical-works";
+import { generateMemberRef, generateTaxStatementRef } from "@/lib/membership";
 import { InstitutionalQrCode } from "@/components/common/institutional-qr-code";
 
 export const metadata = {
@@ -53,19 +54,28 @@ export default async function PublicVerificationPage({
     if (allWorks && allWorks.length > 0) {
       for (const row of allWorks) {
         const meta = parseWorkMetadata(row.description);
-        const code = meta?.registration_code || `KYL-OBR-${row.id.slice(0, 8).toUpperCase()}`;
+        const dynamicCode = generateWorkRegistrationCode(row.id);
+        const legacyCode = `KYL-OBR-${row.id.slice(0, 8).toUpperCase()}`;
+        const storedCode = meta?.registration_code?.toUpperCase();
 
-        if (
-          code.toUpperCase() === cleanCode ||
-          row.id.toUpperCase() === cleanCode ||
-          row.id.slice(0, 8).toUpperCase() === cleanCode.replace("KYL-OBR-", "")
-        ) {
+        const cleanRowId = row.id.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+        const rowToken = cleanRowId.length >= 10 ? `${cleanRowId.slice(0, 4)}${cleanRowId.slice(-6)}` : cleanRowId.slice(0, 8);
+
+        const isMatch =
+          (storedCode && cleanCode === storedCode) ||
+          cleanCode === dynamicCode ||
+          cleanCode === legacyCode ||
+          cleanCode === row.id.toUpperCase() ||
+          cleanCode.replace(/[^a-zA-Z0-9]/g, "") === cleanRowId ||
+          (cleanCode.startsWith("KYL-OBR") && (cleanCode.endsWith(rowToken) || cleanCode.includes(rowToken)));
+
+        if (isMatch) {
           const artistObj = row.artist as any;
           verifiedWork = {
             id: row.id,
             title: meta?.title || row.title,
             main_artist: meta?.main_artist || artistObj?.name || "Artista KAYALAMI",
-            registration_code: code,
+            registration_code: storedCode || dynamicCode,
             iswc: meta?.iswc || "Em atribuição",
             isrc: meta?.isrc || "—",
             genre: meta?.genre || "Música Moçambicana",
@@ -80,50 +90,83 @@ export default async function PublicVerificationPage({
       }
     }
 
-    // 2. If no work matched, check if it's a membership code or artist ID
+    // 2. If no work matched, check if it's a membership code, artist ID, or artist name/slug
     if (!verifiedWork) {
       const { data: allArtists } = await supabase
         .from("artists")
         .select("id, name, slug, specialty, status, created_at, owner_id")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: true }); // Original artist accounts first
 
       if (allArtists) {
-        for (const art of allArtists) {
-          const memRef = `KYL-MEM-${art.id.slice(0, 8).toUpperCase()}`;
-          if (
-            cleanCode.startsWith(memRef) ||
-            cleanCode === art.id.toUpperCase() ||
-            cleanCode.replace("KYL-MEM-", "").slice(0, 8) === art.id.slice(0, 8).toUpperCase()
-          ) {
-            // Found matching artist
-            const { data: priv } = await supabase
-              .from("artist_private_details")
-              .select("membership_notes")
-              .eq("artist_id", art.id)
-              .maybeSingle();
+        const loadArtistRecord = async (art: any) => {
+          const { data: priv } = await supabase
+            .from("artist_private_details")
+            .select("membership_notes")
+            .eq("artist_id", art.id)
+            .maybeSingle();
 
-            let memberData: any = {};
-            if (priv?.membership_notes) {
-              try {
-                memberData = JSON.parse(priv.membership_notes);
-              } catch {
-                // ignore
-              }
+          let memberData: any = {};
+          if (priv?.membership_notes) {
+            try {
+              memberData = JSON.parse(priv.membership_notes);
+            } catch {
+              // ignore
             }
+          }
 
-            verifiedMember = {
-              id: art.id,
-              member_ref: `${memRef}-${new Date(art.created_at).getFullYear()}`,
-              stage_name: art.name,
-              full_name: memberData?.first_name
-                ? `${memberData.first_name} ${memberData.last_name || ""}`.trim()
-                : art.name,
-              member_type: memberData?.member_type === "publisher" ? "Editor / Publisher" : "Autor / Compositor Musical",
-              status: memberData?.status || (art.status === "published" ? "approved" : "under_review"),
-              created_at: art.created_at,
-              territory: memberData?.territory === "mocambique" ? "Moçambique" : "Mundial",
-            };
+          return {
+            id: art.id,
+            member_ref: generateMemberRef(art.id, new Date(art.created_at).getFullYear()),
+            stage_name: art.name,
+            full_name: memberData?.first_name
+              ? `${memberData.first_name} ${memberData.last_name || ""}`.trim()
+              : art.name,
+            member_type: memberData?.member_type === "publisher" ? "Editor / Publisher" : "Autor / Compositor Musical",
+            status: memberData?.status || (art.status === "published" ? "approved" : "under_review"),
+            created_at: art.created_at,
+            territory: memberData?.territory === "mocambique" ? "Moçambique" : "Mundial",
+          };
+        };
+
+        // PASS 1: Exact unique match (token, full UUID, slug, name, or full reference)
+        for (const art of allArtists) {
+          const cleanArtId = art.id.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+          const artToken = cleanArtId.length >= 10 ? `${cleanArtId.slice(0, 4)}${cleanArtId.slice(-6)}` : cleanArtId.slice(0, 8);
+          const modernMemRef = generateMemberRef(art.id, new Date(art.created_at).getFullYear());
+          const modernAtRef = generateTaxStatementRef(art.id, new Date().getFullYear());
+
+          const isDirectMatch =
+            cleanCode === art.id.toUpperCase() ||
+            cleanCode.replace(/[^a-zA-Z0-9]/g, "") === cleanArtId ||
+            cleanCode === modernMemRef ||
+            cleanCode === modernAtRef ||
+            cleanCode.startsWith(`KYL-MEM-${artToken}`) ||
+            cleanCode.startsWith(`KYL-AT-${artToken}`) ||
+            cleanCode.startsWith(`KYL-FISC-${artToken}`) ||
+            cleanCode === art.name.toUpperCase() ||
+            cleanCode === art.slug.toUpperCase();
+
+          if (isDirectMatch) {
+            verifiedMember = await loadArtistRecord(art);
             break;
+          }
+        }
+
+        // PASS 2: Legacy fallback prefix (e.g. KYL-MEM-B0000000-2026)
+        if (!verifiedMember) {
+          for (const art of allArtists) {
+            const legacyPrefix = `KYL-MEM-${art.id.slice(0, 8).toUpperCase()}`;
+            const legacyAtPrefix = `KYL-AT-${art.id.slice(0, 8).toUpperCase()}`;
+            const legacyFiscPrefix = `KYL-FISC-${art.id.slice(0, 8).toUpperCase()}`;
+
+            if (
+              cleanCode.startsWith(legacyPrefix) ||
+              cleanCode.startsWith(legacyAtPrefix) ||
+              cleanCode.startsWith(legacyFiscPrefix)
+            ) {
+              verifiedMember = await loadArtistRecord(art);
+              break;
+            }
           }
         }
       }
