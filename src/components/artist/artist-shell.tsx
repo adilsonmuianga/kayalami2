@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { NotificationCenter } from "@/components/notifications/notification-center";
+import { LogoutConfirmModal } from "@/components/common/logout-confirm-modal";
 import "./artist.css";
 
 interface ArtistShellProps {
@@ -39,6 +40,7 @@ export function ArtistShell({
 }: ArtistShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
     if (
@@ -99,11 +101,9 @@ export function ArtistShell({
           <Link href="/">
             Visitar o website <ArrowUpRight size={16} />
           </Link>
-          <form method="post" action="/auth/signout">
-            <button>
-              <LogOut size={18} /> Terminar sessão
-            </button>
-          </form>
+          <button type="button" onClick={() => setLogoutOpen(true)}>
+            <LogOut size={18} /> Terminar sessão
+          </button>
         </div>
 
         <div className="ka-portal-user">
@@ -140,6 +140,14 @@ export function ArtistShell({
           <Link href="/privacidade">Privacidade e dados</Link>
         </footer>
       </div>
+
+      <LogoutConfirmModal
+        open={logoutOpen}
+        onCancel={() => setLogoutOpen(false)}
+        actionUrl="/auth/signout"
+        portalLabel="Portal do Artista"
+        accountLabel={name}
+      />
     </div>
   );
 }
