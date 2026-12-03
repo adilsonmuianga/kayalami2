@@ -54,7 +54,7 @@ export function ArtistShell({
   const navLinks = isComplete
     ? [
         { href: "/artista", label: "O meu espaço", icon: House },
-        { href: "/artista/obras", label: "Registo de Obras", icon: Disc },
+        { href: "/artista/obras", label: "Obras Musicais", icon: Disc },
         { href: "/artista/concertos", label: "Concertos & Setlists", icon: Mic2 },
         { href: "/artista/royalties", label: "Direitos & Royalties", icon: Wallet },
         { href: "/artista/perfil", label: "Perfil artístico", icon: CircleUserRound },

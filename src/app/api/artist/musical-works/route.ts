@@ -81,6 +81,7 @@ export async function GET() {
       return {
         ...meta,
         id: row.id,
+        status: row.is_approved && meta.status !== "registered" ? ("registered" as const) : meta.status,
         is_approved: row.is_approved,
         pending_removal: row.pending_removal,
         created_at: row.created_at,

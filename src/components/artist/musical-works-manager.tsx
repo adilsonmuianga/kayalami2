@@ -80,7 +80,11 @@ export function MusicalWorksManager({
   }, []);
 
   const filteredWorks = works.filter((w) => {
-    if (filter !== "all" && w.status !== filter) return false;
+    if (filter === "submitted") {
+      if (w.status !== "submitted" && w.status !== "under_review") return false;
+    } else if (filter !== "all" && w.status !== filter) {
+      return false;
+    }
     if (search) {
       const q = search.toLowerCase();
       const matchTitle = w.title.toLowerCase().includes(q);
@@ -165,10 +169,10 @@ export function MusicalWorksManager({
         <div>
           <span className="ka-eyebrow">DIREITOS DE AUTOR & REPERTÓRIO MUSICAL</span>
           <h1 style={{ fontSize: 28, margin: "6px 0 4px", color: "#075941" }}>
-            Registo Oficial de Obras Musicais
+            Obras Musicais
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
-            Catálogo oficial e declaração de titularidade (Gestão Colectiva & Direitos de Autor). As obras registadas são elegíveis para cobrança de execução pública e distribuição de royalties.
+            Listagem oficial das tuas obras musicais registadas e declarações de titularidade. As obras homologadas são elegíveis para cobrança de execução pública e distribuição de royalties.
           </p>
         </div>
 
@@ -276,10 +280,10 @@ export function MusicalWorksManager({
       >
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {[
-            { id: "all", label: "Todas as Obras" },
-            { id: "registered", label: "Homologadas (Oficiais)" },
-            { id: "submitted", label: "Em Análise" },
-            { id: "changes_requested", label: "Comentadas" },
+            { id: "all", label: `Todas as Obras (${works.length})` },
+            { id: "registered", label: `Registadas (${registeredCount})` },
+            { id: "submitted", label: `Em Análise (${underReviewCount})` },
+            { id: "changes_requested", label: `Comentadas (${changesCount})` },
             { id: "draft", label: "Rascunhos" },
           ].map((tab) => (
             <button

@@ -3,7 +3,7 @@ import { MusicalWorksManager } from "@/components/artist/musical-works-manager";
 import { parseWorkMetadata, type MusicalWorkMetadata } from "@/lib/musical-works";
 import Link from "next/link";
 
-export const metadata = { title: "Registo Oficial de Obras Musicais | KAYALAMI" };
+export const metadata = { title: "Obras Musicais | KAYALAMI" };
 
 export default async function ArtistMusicalWorksPage() {
   const identity = await getIdentity();
@@ -41,6 +41,7 @@ export default async function ArtistMusicalWorksPage() {
       return {
         ...meta,
         id: row.id,
+        status: row.is_approved && meta.status !== "registered" ? ("registered" as const) : meta.status,
         is_approved: row.is_approved,
         pending_removal: row.pending_removal,
         created_at: row.created_at,
