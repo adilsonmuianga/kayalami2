@@ -277,22 +277,30 @@ input[type="radio"],
 }
 .ka-input-icon {
   position: relative;
+  display: flex;
+  align-items: center;
 }
 .ka-input-icon > svg {
   position: absolute;
   left: 14px;
-  top: 15px;
+  top: 50%;
+  transform: translateY(-50%);
   color: #8a9588;
   pointer-events: none;
+  z-index: 1;
 }
+.ka-field .ka-input-icon > input:not([type="checkbox"]):not([type="radio"]),
 .ka-input-icon > input {
   padding-left: 42px;
-  padding-right: 43px;
+  padding-right: 44px;
+  min-height: 44px;
+  height: 44px;
 }
 .ka-show-password {
   position: absolute;
-  right: 8px;
-  top: 6px;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
   border: 0;
   background: transparent;
   color: #5f6e55;
@@ -301,6 +309,7 @@ input[type="radio"],
   display: grid;
   place-items: center;
   cursor: pointer;
+  z-index: 1;
 }
 .ka-form-inline {
   display: flex;
