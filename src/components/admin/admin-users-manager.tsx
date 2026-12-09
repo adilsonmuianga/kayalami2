@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
+import { useLanguage } from "@/components/i18n/language-context";
 
 export type AdminRoleKey =
   | "super_admin"
@@ -96,6 +97,8 @@ export function AdminUsersManager({
   currentUserId: string;
   roles: string[];
 }) {
+  const { language } = useLanguage();
+  const isEn = language === "en";
   const [admins, setAdmins] = useState<AdminUserItem[]>([]);
   const [candidates, setCandidates] = useState<CandidateProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -300,19 +303,21 @@ export function AdminUsersManager({
     <>
       <div className="adm-page-header">
         <div>
-          <p className="adm-eyebrow">Administração & Controlo de Acessos</p>
-          <h1>Administradores e privilégios</h1>
+          <p className="adm-eyebrow">{isEn ? "Administration & Access Control" : "Administração & Controlo de Acessos"}</p>
+          <h1>{isEn ? "Administrators and privileges" : "Administradores e privilégios"}</h1>
           <p>
-            Lista exclusiva de contas com privilégios administrativos. Crie novos administradores, promova utilizadores ou ajuste permissões com segurança.
+            {isEn
+              ? "Exclusive list of accounts with administrative privileges. Create new administrators, promote users, or adjust permissions securely."
+              : "Lista exclusiva de contas com privilégios administrativos. Crie novos administradores, promova utilizadores ou ajuste permissões com segurança."}
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button type="button" className="adm-button" onClick={() => loadAdmins()} disabled={loading}>
-            <RefreshCw size={15} className={loading ? "adm-spin" : ""} /> Actualizar
+            <RefreshCw size={15} className={loading ? "adm-spin" : ""} /> {isEn ? "Refresh" : "Actualizar"}
           </button>
           {isSuperAdmin && (
             <button type="button" className="adm-button adm-button-primary" onClick={openCreateModal}>
-              <UserPlus size={16} /> Novo Administrador
+              <UserPlus size={16} /> {isEn ? "New Administrator" : "Novo Administrador"}
             </button>
           )}
         </div>
@@ -341,7 +346,7 @@ export function AdminUsersManager({
             color: roleFilter === "all" ? "#fff" : "#283b30",
           }}
         >
-          Todos os Administradores ({admins.length})
+          {isEn ? `All Administrators (${admins.length})` : `Todos os Administradores (${admins.length})`}
         </button>
 
         {ALL_ROLES.map((rKey) => {
@@ -404,11 +409,11 @@ export function AdminUsersManager({
         <table className="adm-table" style={{ minWidth: 740, width: "100%", margin: 0 }}>
           <thead>
             <tr>
-              <th>Administrador</th>
-              <th>Identificador</th>
-              <th>Privilégios / Funções</th>
-              <th>Data de Registo</th>
-              <th style={{ textAlign: "right" }}>Ações</th>
+              <th>{isEn ? "Administrator" : "Administrador"}</th>
+              <th>{isEn ? "Identifier" : "Identificador"}</th>
+              <th>{isEn ? "Privileges / Roles" : "Privilégios / Funções"}</th>
+              <th>{isEn ? "Registered" : "Data de Registo"}</th>
+              <th style={{ textAlign: "right" }}>{isEn ? "Actions" : "Ações"}</th>
             </tr>
           </thead>
           <tbody>

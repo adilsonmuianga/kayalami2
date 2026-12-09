@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { type Language, type TranslationKey, translations } from '@/lib/i18n';
 
 interface LanguageContextType {
@@ -12,14 +13,22 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | null>(null);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('pt');
+export function LanguageProvider({
+  children,
+  initialLanguage = 'pt',
+}: {
+  children: React.ReactNode;
+  initialLanguage?: Language;
+}) {
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
+  const router = useRouter();
 
   useEffect(() => {
-    // Read from localStorage or cookie
     const saved = localStorage.getItem('kayalami_lang') as Language | null;
-    if (saved === 'pt' || saved === 'en') {
+    if ((saved === 'pt' || saved === 'en') && saved !== language) {
       setLanguageState(saved);
+      document.cookie = `kayalami_lang=${saved}; path=/; max-age=31536000; SameSite=Lax`;
+      document.documentElement.lang = saved === 'en' ? 'en' : 'pt-MZ';
     }
   }, []);
 
@@ -27,6 +36,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(lang);
     localStorage.setItem('kayalami_lang', lang);
     document.cookie = `kayalami_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
+    document.documentElement.lang = lang === 'en' ? 'en' : 'pt-MZ';
+    router.refresh();
   };
 
   const toggleLanguage = () => {
@@ -49,7 +60,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) {
-    // Return a graceful fallback if used outside provider
     return {
       language: 'pt' as Language,
       setLanguage: () => {},

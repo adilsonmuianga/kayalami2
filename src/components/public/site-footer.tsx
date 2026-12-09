@@ -6,6 +6,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { SiteSettings, NavigationItem } from '@/lib/types';
 import { safeHref } from '@/lib/utils';
 import { useLanguage } from '@/components/i18n/language-context';
+import { translateCmsText } from '@/lib/i18n';
 
 interface SiteFooterProps {
   settings: SiteSettings;
@@ -13,7 +14,7 @@ interface SiteFooterProps {
 }
 
 export function SiteFooter({ settings, demo }: SiteFooterProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   return (
     <footer className="site-footer">
@@ -96,7 +97,7 @@ export function SiteFooter({ settings, demo }: SiteFooterProps) {
 
         <div className="footer-bottom">
           <p>
-            © {new Date().getFullYear()} {settings.name}. {settings.footer_text}
+            © {new Date().getFullYear()} {settings.name}. {translateCmsText(settings.footer_text || '', language)}
           </p>
           <div>
             <Link href="/privacidade">{t('footer.privacy', 'Privacidade')}</Link>

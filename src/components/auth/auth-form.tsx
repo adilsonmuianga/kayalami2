@@ -7,13 +7,21 @@ import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from "lucide
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/env";
 import { loginSchema, registrationSchema, passwordSchema, safeRedirect } from "@/lib/auth-helpers";
+import { useLanguage } from "@/components/i18n/language-context";
 import { z } from "zod";
 
 type Mode = "login" | "register" | "recover" | "password";
-const labels = { login: "Entrar no meu espaço", register: "Criar a minha conta", recover: "Enviar ligação de recuperação", password: "Guardar nova palavra-passe" };
 
 export function AuthForm({ mode, next = "/artista", admin = false, initialError }: { mode: Mode; next?: string; admin?: boolean; initialError?: string }) {
   const router = useRouter();
+  const { t, language } = useLanguage();
+  const isEn = language === 'en';
+  const labels = {
+    login: t('auth.loginBtn', 'Entrar no meu espaço'),
+    register: t('auth.registerBtn', 'Criar a minha conta'),
+    recover: t('auth.recoverBtn', 'Enviar ligação de recuperação'),
+    password: t('auth.savePasswordBtn', 'Guardar nova palavra-passe'),
+  };
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState(initialError ?? "");
@@ -115,39 +123,39 @@ export function AuthForm({ mode, next = "/artista", admin = false, initialError 
   }
 
   return <>
-    {!isSupabaseConfigured && <div className="ka-notice" role="status"><strong>Estamos a preparar este espaço.</strong><p>A autenticação requer a configuração do projecto Supabase da KAYALAMI. A equipa pode consultar o guia de instalação para activar o acesso seguro.</p></div>}
-    {mode === "login" && !admin && <div className="ka-auth-tabs"><span className="active">Entrar</span><Link href="/registar">Criar conta de artista</Link></div>}
-    {message ? <div className="ka-notice ka-success" role="status"><Mail size={24}/><p>{message}</p><Link href="/entrar">Voltar à entrada <ArrowRight size={16}/></Link></div> : <form className="ka-form" onSubmit={submit} aria-busy={busy}>
+    {!isSupabaseConfigured && <div className="ka-notice" role="status"><strong>{isEn ? "Preparing this space." : "Estamos a preparar este espaço."}</strong><p>{isEn ? "Authentication requires configuring KAYALAMI's Supabase project." : "A autenticação requer a configuração do projecto Supabase da KAYALAMI. A equipa pode consultar o guia de instalação para activar o acesso seguro."}</p></div>}
+    {mode === "login" && !admin && <div className="ka-auth-tabs"><span className="active">{t('auth.tabLogin', 'Entrar')}</span><Link href="/registar">{t('auth.tabRegister', 'Criar conta de artista')}</Link></div>}
+    {message ? <div className="ka-notice ka-success" role="status"><Mail size={24}/><p>{message}</p><Link href="/entrar">{isEn ? "Back to sign in" : "Voltar à entrada"} <ArrowRight size={16}/></Link></div> : <form className="ka-form" onSubmit={submit} aria-busy={busy}>
       {mode === "register" && <>
         <label className="ka-field">
-          Nome artístico / Nome completo
-          <input name="name" autoComplete="name" required maxLength={120} placeholder="Nome artístico ou civil como no documento" disabled={busy}/>
+          {t('auth.fullName', 'Nome artístico / Nome completo')}
+          <input name="name" autoComplete="name" required maxLength={120} placeholder={isEn ? "Stage or legal name as on your ID" : "Nome artístico ou civil como no documento"} disabled={busy}/>
         </label>
         <div className="ka-field">
-          <span>Tipo de membro / Inscrição musical</span>
+          <span>{t('auth.memberType', 'Tipo de membro / Inscrição musical')}</span>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "6px" }}>
             <label style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
               <input type="radio" name="member_type" value="writer" defaultChecked disabled={busy} style={{ width: "18px", height: "18px", minWidth: "18px", minHeight: "18px", maxWidth: "18px", maxHeight: "18px", flexShrink: 0, margin: 0, padding: 0, accentColor: "#075941" }} />
-              <span><strong>Compositor / Autor</strong><br/><small style={{ color: "#63716b" }}>Writer / Composer</small></span>
+              <span><strong>{isEn ? "Composer / Author" : "Compositor / Autor"}</strong><br/><small style={{ color: "#63716b" }}>Writer / Composer</small></span>
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", border: "1px solid #d8e1d5", borderRadius: "6px", background: "#fff", cursor: "pointer", fontSize: "12px", lineHeight: "1.4" }}>
               <input type="radio" name="member_type" value="publisher" disabled={busy} style={{ width: "18px", height: "18px", minWidth: "18px", minHeight: "18px", maxWidth: "18px", maxHeight: "18px", flexShrink: 0, margin: 0, padding: 0, accentColor: "#075941" }} />
-              <span><strong>Editor / Produtor</strong><br/><small style={{ color: "#63716b" }}>Publisher / Label</small></span>
+              <span><strong>{isEn ? "Publisher / Label" : "Editor / Produtor"}</strong><br/><small style={{ color: "#63716b" }}>Publisher / Label</small></span>
             </label>
           </div>
         </div>
       </>}
-      {mode !== "password" && <label className="ka-field">Endereço de email<div className="ka-input-icon"><Mail size={18}/><input name="email" type="email" autoComplete="email" required maxLength={254} placeholder="o.teu.email@exemplo.com" disabled={busy}/></div></label>}
-      {mode !== "recover" && <label className="ka-field"><span>{mode === "password" ? "Nova palavra-passe" : "Palavra-passe"}</span><div className="ka-input-icon"><LockKeyhole size={18}/><input name="password" type={visible ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? 1 : 12} maxLength={128} required placeholder={mode === "login" ? "A tua palavra-passe" : "Pelo menos 12 caracteres"} disabled={busy}/><button className="ka-show-password" type="button" aria-label={visible ? "Ocultar palavra-passe" : "Mostrar palavra-passe"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>}
-      {(mode === "register" || mode === "password") && <label className="ka-field">Confirmar palavra-passe<input name="confirmation" type={visible ? "text" : "password"} autoComplete="new-password" required minLength={12} maxLength={128} disabled={busy}/></label>}
-      {mode === "login" && <div className="ka-form-inline"><span>Sessão protegida</span><Link href="/recuperar">Esqueceste a palavra-passe?</Link></div>}
-      {mode === "register" && <label className="ka-checkbox"><input type="checkbox" name="accepted" required disabled={busy}/><span>Li e aceito a <Link href="/privacidade" target="_blank" rel="noopener noreferrer">política de privacidade</Link>. Os meus dados e obras só serão publicados após o meu consentimento e revisão da equipa.</span></label>}
+      {mode !== "password" && <label className="ka-field">{t('auth.email', 'Endereço de email')}<div className="ka-input-icon"><Mail size={18}/><input name="email" type="email" autoComplete="email" required maxLength={254} placeholder={t('auth.emailPlaceholder', 'o.teu.email@exemplo.com')} disabled={busy}/></div></label>}
+      {mode !== "recover" && <label className="ka-field"><span>{mode === "password" ? t('auth.newPassword', 'Nova palavra-passe') : t('auth.password', 'Palavra-passe')}</span><div className="ka-input-icon"><LockKeyhole size={18}/><input name="password" type={visible ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? 1 : 12} maxLength={128} required placeholder={mode === "login" ? t('auth.passwordPlaceholder', 'A tua palavra-passe') : t('auth.newPasswordPlaceholder', 'Pelo menos 12 caracteres')} disabled={busy}/><button className="ka-show-password" type="button" aria-label={visible ? t('auth.hidePassword', 'Ocultar palavra-passe') : t('auth.showPassword', 'Mostrar palavra-passe')} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>}
+      {(mode === "register" || mode === "password") && <label className="ka-field">{isEn ? "Confirm password" : "Confirmar palavra-passe"}<input name="confirmation" type={visible ? "text" : "password"} autoComplete="new-password" required minLength={12} maxLength={128} disabled={busy}/></label>}
+      {mode === "login" && <div className="ka-form-inline"><span>{t('auth.protectedSession', 'Sessão protegida')}</span><Link href="/recuperar">{t('auth.forgotPassword', 'Esqueceste a palavra-passe?')}</Link></div>}
+      {mode === "register" && <label className="ka-checkbox"><input type="checkbox" name="accepted" required disabled={busy}/><span>{isEn ? <>I have read and accept the <Link href="/privacidade" target="_blank" rel="noopener noreferrer">privacy policy</Link>. My data and works will only be published after my consent and team review.</> : <>Li e aceito a <Link href="/privacidade" target="_blank" rel="noopener noreferrer">política de privacidade</Link>. Os meus dados e obras só serão publicados após o meu consentimento e revisão da equipa.</>}</span></label>}
       {error && <p className="ka-form-error" role="alert">{error}</p>}
-      <button className="ka-submit" type="submit" disabled={busy || !isSupabaseConfigured}>{busy ? <><LoaderCircle className="ka-spin" size={18}/> A processar…</> : <>{labels[mode]}<ArrowRight size={18}/></>}</button>
+      <button className="ka-submit" type="submit" disabled={busy || !isSupabaseConfigured}>{busy ? <><LoaderCircle className="ka-spin" size={18}/> {t('auth.processing', 'A processar…')}</> : <>{labels[mode]}<ArrowRight size={18}/></>}</button>
     </form>}
-    {mode === "login" && !admin && <p className="ka-form-note">Ainda não fazes parte? <Link href="/registar">Cria a tua conta</Link></p>}
-    {mode === "register" && <p className="ka-form-note">Já tens uma conta? <Link href="/entrar">Entra no teu espaço</Link></p>}
-    {mode === "recover" && <p className="ka-form-note"><Link href="/entrar">Voltar à entrada</Link></p>}
-    {admin && <p className="ka-form-note">És artista? <Link href="/entrar">Entra no portal do artista</Link></p>}
+    {mode === "login" && !admin && <p className="ka-form-note">{t('auth.noAccount', 'Ainda não fazes parte?')} <Link href="/registar">{t('auth.registerLink', 'Cria a tua conta')}</Link></p>}
+    {mode === "register" && <p className="ka-form-note">{t('auth.hasAccount', 'Já tens uma conta?')} <Link href="/entrar">{t('auth.signInLink', 'Entra no teu espaço')}</Link></p>}
+    {mode === "recover" && <p className="ka-form-note"><Link href="/entrar">{isEn ? "Back to sign in" : "Voltar à entrada"}</Link></p>}
+    {admin && <p className="ka-form-note">{isEn ? "Are you an artist?" : "És artista?"} <Link href="/entrar">{isEn ? "Sign in to the artist portal" : "Entra no portal do artista"}</Link></p>}
   </>;
 }

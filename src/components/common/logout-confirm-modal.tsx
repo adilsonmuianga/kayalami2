@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { LogOut, X } from "lucide-react";
+import { useLanguage } from "@/components/i18n/language-context";
 
 interface LogoutConfirmModalProps {
   open: boolean;
@@ -19,6 +20,8 @@ export function LogoutConfirmModal({
   accountLabel,
 }: LogoutConfirmModalProps) {
   const [submitting, setSubmitting] = useState(false);
+  const { t, language } = useLanguage();
+  const isEn = language === 'en';
 
   useEffect(() => {
     if (!open) {
@@ -90,13 +93,13 @@ export function LogoutConfirmModal({
               color: "#ffffff",
             }}
           >
-            <LogOut size={18} /> Terminar Sessão
+            <LogOut size={18} /> {t('logout.title', 'Terminar Sessão')}
           </h3>
           <button
             type="button"
             onClick={onCancel}
             disabled={submitting}
-            aria-label="Fechar diálogo"
+            aria-label={isEn ? "Close dialog" : "Fechar diálogo"}
             style={{
               background: "transparent",
               border: "none",
@@ -113,11 +116,11 @@ export function LogoutConfirmModal({
 
         <div style={{ padding: 22, fontSize: 13.5, lineHeight: 1.55 }}>
           <p style={{ margin: "0 0 12px", fontWeight: 600, color: "#163124", fontSize: 15 }}>
-            Tem a certeza que deseja terminar a sua sessão?
+            {t('logout.question', 'Tem a certeza que deseja terminar a sua sessão?')}
           </p>
           <p style={{ margin: "0 0 16px", color: "#54685c", fontSize: 13 }}>
-            Ao sair, terá de iniciar sessão novamente para aceder{" "}
-            {portalLabel ? `ao ${portalLabel}` : "à sua conta"}.
+            {t('logout.descPrefix', 'Ao sair, terá de iniciar sessão novamente para aceder')}{" "}
+            {portalLabel ? (isEn ? portalLabel : `ao ${portalLabel}`) : t('logout.descDefault', 'à sua conta.')}
           </p>
 
           {accountLabel && (
@@ -132,7 +135,7 @@ export function LogoutConfirmModal({
                 color: "#283b30",
               }}
             >
-              Conta activa: <strong>{accountLabel}</strong>
+              {t('logout.activeAccount', 'Conta activa:')} <strong>{accountLabel}</strong>
             </div>
           )}
 
@@ -152,7 +155,7 @@ export function LogoutConfirmModal({
                 cursor: "pointer",
               }}
             >
-              Cancelar
+              {t('logout.cancel', 'Cancelar')}
             </button>
             <form
               method="post"
@@ -178,7 +181,7 @@ export function LogoutConfirmModal({
                 }}
               >
                 <LogOut size={15} />
-                {submitting ? "A terminar…" : "Sim, Terminar Sessão"}
+                {submitting ? t('logout.signingOut', 'A terminar…') : t('logout.confirm', 'Sim, Terminar Sessão')}
               </button>
             </form>
           </div>

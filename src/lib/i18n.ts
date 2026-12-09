@@ -250,6 +250,89 @@ export const translations = {
     'footer.privacy': 'Privacidade',
     'footer.management': 'Gestão',
     'footer.demoNotice': 'Ambiente de demonstração · Perfis, actividades e fotografias ilustrativas. Não representam membros ou programação oficiais.',
+
+    // Auth & Login
+    'auth.backToWebsite': 'Voltar ao website',
+    'auth.brandTagline': 'A Arte que Nos Une',
+    'auth.brandHeroTitle': 'O teu talento. A nossa comunidade.',
+    'auth.adminEyebrow': 'ACESSO À EQUIPA',
+    'auth.artistEyebrow': 'ÁREA DO ARTISTA',
+    'auth.tabLogin': 'Entrar',
+    'auth.tabRegister': 'Criar conta de artista',
+    'auth.fullName': 'Nome completo ou artístico',
+    'auth.fullNamePlaceholder': 'O teu nome',
+    'auth.memberType': 'Natureza do Registo (Gestão Colectiva) *',
+    'auth.memberAuthor': 'Autor / Compositor / Intérprete',
+    'auth.memberPublisher': 'Editora / Produtora (Publisher)',
+    'auth.email': 'Endereço de email',
+    'auth.emailPlaceholder': 'o.teu.email@exemplo.com',
+    'auth.password': 'Palavra-passe',
+    'auth.newPassword': 'Nova palavra-passe',
+    'auth.passwordPlaceholder': 'A tua palavra-passe',
+    'auth.newPasswordPlaceholder': 'Pelo menos 12 caracteres',
+    'auth.showPassword': 'Mostrar palavra-passe',
+    'auth.hidePassword': 'Ocultar palavra-passe',
+    'auth.protectedSession': 'Sessão protegida',
+    'auth.forgotPassword': 'Esqueceste a palavra-passe?',
+    'auth.acceptPrivacy': 'Aceito a política de privacidade e tratamento de dados.',
+    'auth.loginBtn': 'Entrar no meu espaço',
+    'auth.registerBtn': 'Criar a minha conta de artista',
+    'auth.recoverBtn': 'Enviar ligação de recuperação',
+    'auth.savePasswordBtn': 'Guardar palavra-passe',
+    'auth.processing': 'A processar…',
+    'auth.hasAccount': 'Já tens conta?',
+    'auth.signInLink': 'Entrar agora',
+    'auth.noAccount': 'Ainda não tens conta?',
+    'auth.registerLink': 'Criar conta de artista',
+
+    // Logout confirmation
+    'logout.title': 'Terminar Sessão',
+    'logout.question': 'Tem a certeza que deseja terminar a sua sessão?',
+    'logout.descPrefix': 'Ao sair, terá de iniciar sessão novamente para aceder',
+    'logout.descDefault': 'à sua conta.',
+    'logout.activeAccount': 'Conta activa:',
+    'logout.cancel': 'Cancelar',
+    'logout.confirm': 'Sim, Terminar Sessão',
+    'logout.signingOut': 'A terminar…',
+
+    // Artist Portal
+    'artist.portalKind': 'PORTAL DO ARTISTA MUSICAL',
+    'artist.nav.home': 'O meu espaço',
+    'artist.nav.works': 'Obras Musicais',
+    'artist.nav.concerts': 'Concertos & Setlists',
+    'artist.nav.royalties': 'Direitos & Royalties',
+    'artist.nav.profile': 'Perfil artístico',
+    'artist.nav.portfolio': 'O meu portefólio',
+    'artist.nav.inbox': 'Propostas e Mensagens',
+    'artist.nav.statements': 'Extratos & Certificados',
+    'artist.nav.membership': 'Ficha de Inscrição',
+    'artist.visitWebsite': 'Visitar o website',
+    'artist.logout': 'Terminar sessão',
+    'artist.topGreeting': 'O teu lugar na comunidade musical.',
+    'artist.topPending': 'Completar Inscrição Oficial de Membro',
+    'artist.verifiedBadge': 'Membro Registado',
+    'artist.pendingBadge': 'Aguardando Inscrição',
+    'artist.footerOrg': 'KAYALAMI · Associação de Artistas de Moçambique',
+    'artist.footerPrivacy': 'Privacidade e dados',
+
+    // Admin Portal
+    'admin.portalKind': 'ESPAÇO DE GESTÃO',
+    'admin.breadcrumbRoot': 'Gestão',
+    'admin.searchPlaceholder': 'Pesquisar artistas…',
+    'admin.protectedSession': 'Sessão protegida',
+    'admin.visitWebsite': 'Visitar website',
+    'admin.logout': 'Terminar sessão',
+    'admin.timezone': 'Fuso horário: Africa/Maputo',
+    'admin.nav.overview': 'Visão geral',
+    'admin.nav.memberships': 'Inscrições de Membros',
+    'admin.nav.works': 'Repertório & Obras',
+    'admin.nav.reviews': 'Revisões dos artistas',
+    'admin.nav.settings': 'Configurações',
+    'admin.nav.seo': 'SEO do website',
+    'admin.nav.security': 'Segurança',
+    'admin.group.content': 'Conteúdos',
+    'admin.group.website': 'Website',
+    'admin.group.admin': 'Administração',
   },
   en: {
     // Navigation
@@ -500,7 +583,185 @@ export const translations = {
     'footer.privacy': 'Privacy',
     'footer.management': 'Admin',
     'footer.demoNotice': 'Demonstration environment · Illustrative profiles, activities, and photos. Not official members or programming.',
+
+    // Auth & Login
+    'auth.backToWebsite': 'Back to website',
+    'auth.brandTagline': 'The Art That Unites Us',
+    'auth.brandHeroTitle': 'Your talent. Our community.',
+    'auth.adminEyebrow': 'TEAM ACCESS',
+    'auth.artistEyebrow': 'ARTIST PORTAL',
+    'auth.tabLogin': 'Sign in',
+    'auth.tabRegister': 'Create artist account',
+    'auth.fullName': 'Full or stage name',
+    'auth.fullNamePlaceholder': 'Your name',
+    'auth.memberType': 'Registration Type (Collective Management) *',
+    'auth.memberAuthor': 'Author / Composer / Performer',
+    'auth.memberPublisher': 'Publisher / Record Label',
+    'auth.email': 'Email address',
+    'auth.emailPlaceholder': 'your.email@example.com',
+    'auth.password': 'Password',
+    'auth.newPassword': 'New password',
+    'auth.passwordPlaceholder': 'Your password',
+    'auth.newPasswordPlaceholder': 'At least 12 characters',
+    'auth.showPassword': 'Show password',
+    'auth.hidePassword': 'Hide password',
+    'auth.protectedSession': 'Protected session',
+    'auth.forgotPassword': 'Forgot your password?',
+    'auth.acceptPrivacy': 'I accept the privacy policy and data processing terms.',
+    'auth.loginBtn': 'Sign in to my space',
+    'auth.registerBtn': 'Create my artist account',
+    'auth.recoverBtn': 'Send recovery link',
+    'auth.savePasswordBtn': 'Save password',
+    'auth.processing': 'Processing…',
+    'auth.hasAccount': 'Already have an account?',
+    'auth.signInLink': 'Sign in now',
+    'auth.noAccount': "Don't have an account yet?",
+    'auth.registerLink': 'Create artist account',
+
+    // Logout confirmation
+    'logout.title': 'Sign Out',
+    'logout.question': 'Are you sure you want to sign out?',
+    'logout.descPrefix': 'After signing out, you will need to sign in again to access',
+    'logout.descDefault': 'your account.',
+    'logout.activeAccount': 'Active account:',
+    'logout.cancel': 'Cancel',
+    'logout.confirm': 'Yes, Sign Out',
+    'logout.signingOut': 'Signing out…',
+
+    // Artist Portal
+    'artist.portalKind': 'MUSICAL ARTIST PORTAL',
+    'artist.nav.home': 'My Space',
+    'artist.nav.works': 'Musical Works',
+    'artist.nav.concerts': 'Concerts & Setlists',
+    'artist.nav.royalties': 'Rights & Royalties',
+    'artist.nav.profile': 'Artist Profile',
+    'artist.nav.portfolio': 'My Portfolio',
+    'artist.nav.inbox': 'Proposals & Messages',
+    'artist.nav.statements': 'Statements & Certificates',
+    'artist.nav.membership': 'Membership Form',
+    'artist.visitWebsite': 'Visit website',
+    'artist.logout': 'Sign out',
+    'artist.topGreeting': 'Your place in the music community.',
+    'artist.topPending': 'Complete Official Membership Form',
+    'artist.verifiedBadge': 'Registered Member',
+    'artist.pendingBadge': 'Pending Registration',
+    'artist.footerOrg': 'KAYALAMI · Association of Artists of Mozambique',
+    'artist.footerPrivacy': 'Privacy & data',
+
+    // Admin Portal
+    'admin.portalKind': 'MANAGEMENT PORTAL',
+    'admin.breadcrumbRoot': 'Management',
+    'admin.searchPlaceholder': 'Search artists…',
+    'admin.protectedSession': 'Protected session',
+    'admin.visitWebsite': 'Visit website',
+    'admin.logout': 'Sign out',
+    'admin.timezone': 'Timezone: Africa/Maputo',
+    'admin.nav.overview': 'Overview',
+    'admin.nav.memberships': 'Member Registrations',
+    'admin.nav.works': 'Repertoire & Works',
+    'admin.nav.reviews': 'Artist Reviews',
+    'admin.nav.settings': 'Settings',
+    'admin.nav.seo': 'Website SEO',
+    'admin.nav.security': 'Security',
+    'admin.group.content': 'Content',
+    'admin.group.website': 'Website',
+    'admin.group.admin': 'Administration',
   },
 } as const;
 
 export type TranslationKey = keyof typeof translations.pt;
+
+const CMS_EN_MAP: Record<string, string> = {
+  'A arte que nos une.': 'The art that unites us.',
+  'A Arte que Nos Une': 'The Art That Unites Us',
+  'A Arte que Nos Une.': 'The Art That Unites Us.',
+  'Um lugar para descobrir talentos, partilhar histórias e fazer crescer a cultura moçambicana.':
+    'A place to discover talent, share stories, and grow Mozambican culture.',
+  'ASSOCIAÇÃO DE ARTISTAS DE MOÇAMBIQUE': 'ASSOCIATION OF ARTISTS OF MOZAMBIQUE',
+  'TALENTOS EM DESTAQUE': 'FEATURED TALENTS',
+  'Muitas vozes. A mesma paixão.': 'Many voices. One shared passion.',
+  'A arte acontece aqui.': 'Art happens here.',
+  'Conhece as pessoas e os processos que dão vida à nossa cultura.':
+    'Meet the people and creative processes shaping our culture.',
+  'EM MOVIMENTO': 'IN MOTION',
+  'Ideias que ganham forma.': 'Ideas taking shape.',
+  'HISTÓRIAS E PERSPECTIVAS': 'STORIES & PERSPECTIVES',
+  'Dentro da criação.': 'Inside creative life.',
+  'NOVOS CAMINHOS': 'NEW PATHWAYS',
+  'Oportunidades para criar.': 'Opportunities to create.',
+  'O teu talento tem lugar aqui.': 'Your talent belongs here.',
+  'Cria a tua conta de artista e apresenta o teu percurso.':
+    'Create your artist account and share your journey.',
+  'QUEM SOMOS': 'WHO WE ARE',
+  'A união de todas as vozes criativas de Moçambique.':
+    'Uniting all creative voices across Mozambique.',
+  'A KAYALAMI — Associação de Artistas de Moçambique nasceu com a vocação de unir, valorizar e capacitar os criadores e artífices moçambicanos. Sob o lema «A Arte que Nos Une», a associação trabalha para profissionalizar o sector cultural, salvaguardar os direitos dos artistas e abrir pontes de cooperação nacional e internacional.':
+    'KAYALAMI — Association of Artists of Mozambique was founded to unite, empower, and champion Mozambican creators. Guided by "The Art That Unites Us", we work to professionalize the cultural sector, protect artists’ rights, and build national and international bridges.',
+  'PILARES E PRINCÍPIOS': 'PILLARS & PRINCIPLES',
+  'Missão, Visão e Valores': 'Mission, Vision & Values',
+  'Os compromissos que orientam o propósito e as acções da associação.':
+    'The commitments guiding our purpose and collective action.',
+  'Missão': 'Mission',
+  'Visão': 'Vision',
+  'Valores': 'Values',
+  'ÁREAS DE INTERVENÇÃO': 'AREAS OF ACTION',
+  'Onde a cultura ganha movimento': 'Where culture comes alive',
+  'A KAYALAMI acolhe e apoia artistas em todas as dimensões da prática criativa moçambicana.':
+    'KAYALAMI welcomes and supports artists across every dimension of Mozambican creativity.',
+  'INSTALAÇÕES E GOVERNAÇÃO': 'HEADQUARTERS & GOVERNANCE',
+  'Sede Oficial e Estrutura Institucional': 'Official Headquarters & Governance',
+  'FAÇA PARTE DA ASSOCIAÇÃO': 'JOIN THE ASSOCIATION',
+  'A sua arte tem espaço na KAYALAMI.': 'Your art has a home at KAYALAMI.',
+  'Crie o seu perfil de artista, envie os seus trabalhos e conecte-se a novos projectos e oportunidades.':
+    'Create your artist profile, submit your works, and connect with new projects and opportunities.',
+  // Auth pages
+  'Gestão com propósito.': 'Purposeful management.',
+  'Acesso reservado à equipa KAYALAMI.': 'Access reserved for the KAYALAMI team.',
+  'Bom ter-te de volta.': 'Good to have you back.',
+  'Entra para cuidar do teu perfil, partilhar o teu trabalho e fazer parte da comunidade.':
+    'Sign in to manage your profile, share your work, and be part of the community.',
+  'A tua arte tem lugar aqui.': 'Your art belongs here.',
+  'Cria a tua conta de artista. O próximo passo é dar vida ao teu perfil e apresentar o teu trabalho.':
+    'Create your artist account. Next, bring your profile to life and showcase your work.',
+  'Vamos recuperar o acesso.': "Let's recover your access.",
+  'Indica o email da tua conta. Enviamos-te uma ligação segura para criares uma nova palavra-passe.':
+    'Enter your account email. We will send you a secure link to set a new password.',
+  'Um novo começo.': 'A fresh start.',
+  'Escolhe uma palavra-passe longa e única para protegeres a tua conta.':
+    'Choose a strong, unique password to protect your account.',
+  'Mais um passo de segurança.': 'One more security step.',
+  'Confirme a sua identidade com a aplicação autenticadora.':
+    'Verify your identity with your authenticator app.',
+};
+
+const CATEGORY_EN_MAP: Record<string, string> = {
+  música: 'Music',
+  musica: 'Music',
+  dança: 'Dance',
+  danca: 'Dance',
+  teatro: 'Theatre',
+  'artes visuais': 'Visual Arts',
+  'artes plásticas': 'Fine Arts',
+  'artes plasticas': 'Fine Arts',
+  literatura: 'Literature',
+  cinema: 'Cinema',
+  audiovisual: 'Audiovisual',
+  fotografia: 'Photography',
+  artesanato: 'Crafts',
+  design: 'Design',
+  poesia: 'Poetry',
+  escultura: 'Sculpture',
+  pintura: 'Painting',
+};
+
+export function translateCmsText(text: string, lang: Language): string {
+  if (lang !== 'en' || !text) return text;
+  const trimmed = text.trim();
+  return CMS_EN_MAP[trimmed] || text;
+}
+
+export function translateCategory(name: string, lang: Language): string {
+  if (lang !== 'en' || !name) return name;
+  const key = name.trim().toLowerCase();
+  return CATEGORY_EN_MAP[key] || name;
+}

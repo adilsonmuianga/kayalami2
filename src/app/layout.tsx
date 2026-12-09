@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { LanguageProvider } from '@/components/i18n/language-context';
+import { getServerLanguage } from '@/lib/i18n-server';
 import './globals.css';
 
 const body = localFont({ src: [
@@ -14,6 +16,14 @@ export const metadata: Metadata = {
   description: 'Associação de Artistas de Moçambique. Descubra artistas, eventos, projectos e oportunidades culturais.',
   icons: { icon: '/images/kayalami-symbol.png', apple: '/images/kayalami-symbol.png' },
 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pt-MZ" data-scroll-behavior="smooth"><body className={`${body.variable} ${display.variable}`}>{children}</body></html>;
+
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const lang = await getServerLanguage();
+  return (
+    <html lang={lang === 'en' ? 'en' : 'pt-MZ'} data-scroll-behavior="smooth">
+      <body className={`${body.variable} ${display.variable}`}>
+        <LanguageProvider initialLanguage={lang}>{children}</LanguageProvider>
+      </body>
+    </html>
+  );
 }

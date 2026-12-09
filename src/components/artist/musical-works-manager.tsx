@@ -24,6 +24,7 @@ import type { MusicalWorkMetadata } from "@/lib/musical-works";
 import { WorkRegistrationModal } from "./work-registration-modal";
 import { OfficialWorkCertificate } from "./official-work-certificate";
 import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
+import { useLanguage } from "@/components/i18n/language-context";
 
 interface MusicalWorksManagerProps {
   initialWorks: MusicalWorkMetadata[];
@@ -34,6 +35,8 @@ export function MusicalWorksManager({
   initialWorks,
   artistName,
 }: MusicalWorksManagerProps) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [works, setWorks] = useState<MusicalWorkMetadata[]>(initialWorks);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<string>("all");
@@ -167,12 +170,14 @@ export function MusicalWorksManager({
         }}
       >
         <div>
-          <span className="ka-eyebrow">DIREITOS DE AUTOR & REPERTÓRIO MUSICAL</span>
+          <span className="ka-eyebrow">{isEn ? "COPYRIGHT & MUSICAL REPERTOIRE" : "DIREITOS DE AUTOR & REPERTÓRIO MUSICAL"}</span>
           <h1 style={{ fontSize: 28, margin: "6px 0 4px", color: "#075941" }}>
-            Obras Musicais
+            {isEn ? "Musical Works" : "Obras Musicais"}
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
-            Listagem oficial das tuas obras musicais registadas e declarações de titularidade. As obras homologadas são elegíveis para cobrança de execução pública e distribuição de royalties.
+            {isEn
+              ? "Official list of your registered musical works and ownership declarations. Approved works are eligible for public performance collection and royalty distribution."
+              : "Listagem oficial das tuas obras musicais registadas e declarações de titularidade. As obras homologadas são elegíveis para cobrança de execução pública e distribuição de royalties."}
           </p>
         </div>
 
@@ -185,7 +190,7 @@ export function MusicalWorksManager({
           className="button button-primary"
           style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
         >
-          <Plus size={18} /> Declarar Nova Obra Musical
+          <Plus size={18} /> {isEn ? "Register New Musical Work" : "Declarar Nova Obra Musical"}
         </button>
       </div>
 
@@ -207,7 +212,7 @@ export function MusicalWorksManager({
           }}
         >
           <span style={{ fontSize: 11, color: "#6e7e73", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Obras no Catálogo
+            {isEn ? "Works in Catalog" : "Obras no Catálogo"}
           </span>
           <div style={{ fontSize: 26, fontWeight: 700, color: "#075941", marginTop: 4 }}>
             {works.length}
@@ -223,7 +228,7 @@ export function MusicalWorksManager({
           }}
         >
           <span style={{ fontSize: 11, color: "#19663b", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Homologadas & Registadas
+            {isEn ? "Approved & Registered" : "Homologadas & Registadas"}
           </span>
           <div style={{ fontSize: 26, fontWeight: 700, color: "#115730", marginTop: 4 }}>
             {registeredCount}
@@ -239,7 +244,7 @@ export function MusicalWorksManager({
           }}
         >
           <span style={{ fontSize: 11, color: "#7a5c10", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Em Análise Técnica
+            {isEn ? "Under Technical Review" : "Em Análise Técnica"}
           </span>
           <div style={{ fontSize: 26, fontWeight: 700, color: "#7a5c10", marginTop: 4 }}>
             {underReviewCount}
@@ -255,7 +260,7 @@ export function MusicalWorksManager({
           }}
         >
           <span style={{ fontSize: 11, color: "#8b241e", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Alterações Solicitadas
+            {isEn ? "Changes Requested" : "Alterações Solicitadas"}
           </span>
           <div style={{ fontSize: 26, fontWeight: 700, color: "#8b241e", marginTop: 4 }}>
             {changesCount}
@@ -280,11 +285,11 @@ export function MusicalWorksManager({
       >
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {[
-            { id: "all", label: `Todas as Obras (${works.length})` },
-            { id: "registered", label: `Registadas (${registeredCount})` },
-            { id: "submitted", label: `Em Análise (${underReviewCount})` },
-            { id: "changes_requested", label: `Comentadas (${changesCount})` },
-            { id: "draft", label: "Rascunhos" },
+            { id: "all", label: isEn ? `All Works (${works.length})` : `Todas as Obras (${works.length})` },
+            { id: "registered", label: isEn ? `Registered (${registeredCount})` : `Registadas (${registeredCount})` },
+            { id: "submitted", label: isEn ? `Under Review (${underReviewCount})` : `Em Análise (${underReviewCount})` },
+            { id: "changes_requested", label: isEn ? `Feedback (${changesCount})` : `Comentadas (${changesCount})` },
+            { id: "draft", label: isEn ? "Drafts" : "Rascunhos" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -323,7 +328,7 @@ export function MusicalWorksManager({
             <Search size={15} color="#6d7d72" />
             <input
               type="text"
-              placeholder="Pesquisar por título, gênero..."
+              placeholder={isEn ? "Search by title, genre…" : "Pesquisar por título, gênero..."}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{
@@ -372,10 +377,12 @@ export function MusicalWorksManager({
         >
           <Disc size={42} color="#075941" style={{ margin: "0 auto 14px", opacity: 0.6 }} />
           <h3 style={{ fontSize: 18, color: "#1d2e24", margin: "0 0 6px" }}>
-            Nenhuma obra encontrada
+            {isEn ? "No works found" : "Nenhuma obra encontrada"}
           </h3>
           <p style={{ margin: "0 auto 20px", maxWidth: 440, fontSize: 13, color: "#6e7e73" }}>
-            Registe as suas composições musicais e proteja as suas criações com certificados oficiais reconhecidos por associações e entidades de direitos de autor.
+            {isEn
+              ? "Register your musical compositions and protect your creations with official certificates recognized by copyright societies."
+              : "Registe as suas composições musicais e proteja as suas criações com certificados oficiais reconhecidos por associações e entidades de direitos de autor."}
           </p>
           <button
             type="button"
@@ -385,7 +392,7 @@ export function MusicalWorksManager({
             }}
             className="button button-primary button-sm"
           >
-            <Plus size={16} /> Registar Primeira Obra Musical
+            <Plus size={16} /> {isEn ? "Register First Musical Work" : "Registar Primeira Obra Musical"}
           </button>
         </div>
       ) : (

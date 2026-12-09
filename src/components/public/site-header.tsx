@@ -96,7 +96,7 @@ export function SiteHeader({logo, name, navigation}: {logo:string;name:string;na
               onClick={() => { setOpen(false); setSearchOpen(true); }}
             >
               <Search size={16} />
-              <span>{t('action.search', 'Pesquisar')} artistas, eventos, notícias…</span>
+              <span>{t('search.placeholder', 'Pesquisar artistas, eventos, notícias…')}</span>
             </button>
 
             {links.map(n=>(

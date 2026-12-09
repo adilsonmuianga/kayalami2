@@ -10,6 +10,7 @@ import { RichText } from './rich-text';
 import { safeHref, maputoDate } from '@/lib/utils';
 import { normalizeBlockContent } from '@/lib/cms-blocks';
 import { useLanguage } from '@/components/i18n/language-context';
+import { translateCmsText, translateCategory } from '@/lib/i18n';
 
 const text = (c: Record<string, Json>, key: string, fallback = '') =>
   typeof c[key] === 'string' ? (c[key] as string) : fallback;
@@ -49,8 +50,9 @@ function SectionHeading({ section }: { section: PageSection }) {
   const rawTitle = text(c, 'title');
   const rawDesc = text(c, 'description');
 
-  const eyebrow = translateSectionEyebrow(rawEyebrow, language);
-  const title = translateSectionTitle(rawTitle, language);
+  const eyebrow = language === 'en' ? translateCmsText(translateSectionEyebrow(rawEyebrow, language), language) : rawEyebrow;
+  const title = language === 'en' ? translateCmsText(translateSectionTitle(rawTitle, language), language) : rawTitle;
+  const desc = language === 'en' ? translateCmsText(rawDesc, language) : rawDesc;
 
   return (
     <div className="section-heading">
@@ -60,7 +62,7 @@ function SectionHeading({ section }: { section: PageSection }) {
           {eyebrow}
         </p>
         <h2>{title}</h2>
-        {rawDesc && <p className="section-description">{rawDesc}</p>}
+        {desc && <p className="section-description">{desc}</p>}
       </div>
       {text(c, 'link_href') && (
         <Link className="text-link" href={safeHref(c.link_href, '/')}>
@@ -97,8 +99,9 @@ function Block({ section, data }: { section: PageSection; data: PublicData }) {
   const limit = typeof c.limit === 'number' ? Math.max(1, Math.min(24, c.limit)) : 6;
 
   if (section.type === 'hero') {
-    const rawTitle = text(c, 'title', data.settings.tagline);
+    const rawTitle = translateCmsText(text(c, 'title', data.settings.tagline), language);
     const titleWords = rawTitle.split(' ');
+    const heroDesc = translateCmsText(text(c, 'description'), language);
 
     return (
       <>
@@ -117,7 +120,7 @@ function Block({ section, data }: { section: PageSection; data: PublicData }) {
                 </span>
               ))}
             </h1>
-            <p className="hero-description">{text(c, 'description')}</p>
+            <p className="hero-description">{heroDesc}</p>
             <div className="hero-actions">
               <Link className="button button-primary" href={safeHref(c.button_href, '/artistas')}>
                 {language === 'en'
@@ -185,7 +188,7 @@ function Block({ section, data }: { section: PageSection; data: PublicData }) {
             {data.categories.slice(0, 7).map((category, i) => (
               <Link key={category.id} href={`/artistas?categoria=${category.slug}`}>
                 <span className={`discipline-dot dot-${i % 3}`} />
-                {category.name}
+                {translateCategory(category.name, language)}
                 <ArrowUpRight size={13} />
               </Link>
             ))}
@@ -259,10 +262,10 @@ function Block({ section, data }: { section: PageSection; data: PublicData }) {
           <div>
             <p className="eyebrow">
               <span />
-              {translateSectionEyebrow(text(c, 'eyebrow'), language)}
+              {translateCmsText(translateSectionEyebrow(text(c, 'eyebrow'), language), language)}
             </p>
-            <h2>{translateSectionTitle(text(c, 'title'), language)}</h2>
-            <p>{text(c, 'description')}</p>
+            <h2>{translateCmsText(translateSectionTitle(text(c, 'title'), language), language)}</h2>
+            <p>{translateCmsText(text(c, 'description'), language)}</p>
             <Link className="button button-outline" href={safeHref(c.link_href, '/oportunidades')}>
               {language === 'en'
                 ? t('action.allOpportunities', 'All opportunities')
@@ -309,16 +312,16 @@ function Block({ section, data }: { section: PageSection; data: PublicData }) {
           />
           <div className="art-caption">
             <span className="live-dot" />
-            {text(c, 'image_caption', data.settings.tagline)}
+            {translateCmsText(text(c, 'image_caption', data.settings.tagline), language)}
           </div>
         </div>
         <div>
           <p className="eyebrow">
             <span />
-            {translateSectionEyebrow(text(c, 'eyebrow'), language)}
+            {translateCmsText(translateSectionEyebrow(text(c, 'eyebrow'), language), language)}
           </p>
-          <h2>{translateSectionTitle(text(c, 'title'), language)}</h2>
-          <RichText value={text(c, 'description')} />
+          <h2>{translateCmsText(translateSectionTitle(text(c, 'title'), language), language)}</h2>
+          <RichText value={translateCmsText(text(c, 'description'), language)} />
           <Link className="text-link" href={safeHref(c.link_href, '/sobre')}>
             {language === 'en'
               ? t('action.aboutAssociation', 'Learn about the association')
@@ -535,8 +538,8 @@ function Block({ section, data }: { section: PageSection; data: PublicData }) {
             const item = v as Record<string, Json>;
             return (
               <article key={i} className="info-card">
-                <h3>{text(item, 'title')}</h3>
-                <RichText value={text(item, 'description')} />
+                <h3>{translateCmsText(text(item, 'title'), language)}</h3>
+                <RichText value={translateCmsText(text(item, 'description'), language)} />
                 {text(item, 'href') && (
                   <Link className="text-link" href={safeHref(item.href)}>
                     {language === 'en'
