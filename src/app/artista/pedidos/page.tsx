@@ -1,5 +1,6 @@
 import { getIdentity } from '@/lib/auth';
 import { InboxManager, type CollaborationInquiry } from '@/components/artist/inbox-manager';
+import { getServerLanguage } from '@/lib/i18n-server';
 import Link from 'next/link';
 
 export const metadata = { title: 'Propostas de Colaboração' };
@@ -7,6 +8,7 @@ export const metadata = { title: 'Propostas de Colaboração' };
 export default async function ArtistInquiriesPage() {
   const identity = await getIdentity();
   if (!identity) return null;
+  const isEn = (await getServerLanguage()) === 'en';
 
   const { data: artist } = await identity.supabase
     .from('artists')
@@ -38,10 +40,12 @@ export default async function ArtistInquiriesPage() {
     <>
       <div className="ka-portal-heading">
         <div>
-          <span className="ka-eyebrow">MENSAGENS & CONVITES</span>
-          <h1>Propostas de Colaboração</h1>
+          <span className="ka-eyebrow">{isEn ? 'MESSAGES & INVITES' : 'MENSAGENS & CONVITES'}</span>
+          <h1>{isEn ? 'Collaboration Proposals' : 'Propostas de Colaboração'}</h1>
           <p>
-            Mensagens enviadas por promotores, instituições e público interessado no seu trabalho.
+            {isEn
+              ? 'Messages sent by promoters, institutions, and audiences interested in your work.'
+              : 'Mensagens enviadas por promotores, instituições e público interessado no seu trabalho.'}
           </p>
         </div>
       </div>

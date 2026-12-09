@@ -42,46 +42,58 @@ interface CandidateProfile {
 
 const ROLE_META: Record<
   AdminRoleKey,
-  { label: string; description: string; bg: string; color: string; border: string }
+  { label: string; labelEn: string; description: string; descriptionEn: string; bg: string; color: string; border: string }
 > = {
   super_admin: {
     label: "Super Administrador",
+    labelEn: "Super Admin",
     description: "Controlo total da plataforma, gestão de administradores e auditoria.",
+    descriptionEn: "Full platform control, administrator management, and audit log.",
     bg: "#fef3c7",
     color: "#92400e",
     border: "#fcd34d",
   },
   admin: {
     label: "Administrador",
+    labelEn: "Administrator",
     description: "Gestão de inscrições, obras musicais, concertos, royalties e conteúdos.",
+    descriptionEn: "Manage member registrations, musical works, concerts, royalties, and content.",
     bg: "#eaf5ec",
     color: "#075941",
     border: "#a7f3d0",
   },
   publisher: {
     label: "Publicador",
+    labelEn: "Publisher",
     description: "Homologação de obras, publicação de conteúdos e liquidação de proventos.",
+    descriptionEn: "Approve musical works, publish content, and process royalty payouts.",
     bg: "#e0f2fe",
     color: "#0369a1",
     border: "#bae6fd",
   },
   editor: {
     label: "Editor",
+    labelEn: "Editor",
     description: "Criação e edição de notícias, eventos, projectos e páginas.",
+    descriptionEn: "Create and edit news, events, projects, and pages.",
     bg: "#f3e8ff",
     color: "#6b21a8",
     border: "#e9d5ff",
   },
   media_manager: {
     label: "Gestor de Media",
+    labelEn: "Media Manager",
     description: "Carregamento e organização de ficheiros, imagens e galerias.",
+    descriptionEn: "Upload and organize files, images, and galleries.",
     bg: "#ffedd5",
     color: "#9a3412",
     border: "#fed7aa",
   },
   viewer: {
     label: "Consulta",
+    labelEn: "Viewer",
     description: "Acesso apenas de leitura ao painel de gestão.",
+    descriptionEn: "Read-only access to the management portal.",
     bg: "#f1f5f9",
     color: "#334155",
     border: "#cbd5e1",
@@ -368,7 +380,7 @@ export function AdminUsersManager({
                 color: active ? meta.color : "#394d40",
               }}
             >
-              {meta.label}
+              {isEn ? meta.labelEn : meta.label}
             </button>
           );
         })}
@@ -385,13 +397,13 @@ export function AdminUsersManager({
         <div className="adm-search" style={{ flex: "1 1 260px" }}>
           <Search size={16} />
           <input
-            placeholder="Pesquisar administrador por nome, identificador ou privilégio…"
+            placeholder={isEn ? "Search administrator by name, identifier, or privilege…" : "Pesquisar administrador por nome, identificador ou privilégio…"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <button type="submit" className="adm-button" disabled={loading}>
-          Pesquisar
+          {isEn ? "Search" : "Pesquisar"}
         </button>
       </form>
 
@@ -420,13 +432,13 @@ export function AdminUsersManager({
             {loading ? (
               <tr>
                 <td colSpan={5} style={{ textAlign: "center", padding: 36, color: "#697b6f" }}>
-                  A carregar lista de administradores…
+                  {isEn ? "Loading administrators…" : "A carregar lista de administradores…"}
                 </td>
               </tr>
             ) : admins.length === 0 ? (
               <tr>
                 <td colSpan={5} style={{ textAlign: "center", padding: 36, color: "#697b6f" }}>
-                  Nenhum administrador encontrado com os filtros aplicados.
+                  {isEn ? "No administrators found with the selected filters." : "Nenhum administrador encontrado com os filtros aplicados."}
                 </td>
               </tr>
             ) : (
@@ -449,7 +461,7 @@ export function AdminUsersManager({
                               border: "1px solid #bbf7d0",
                             }}
                           >
-                            Você
+                            {isEn ? "You" : "Você"}
                           </span>
                         )}
                       </div>
@@ -480,20 +492,20 @@ export function AdminUsersManager({
                               }}
                             >
                               <ShieldCheck size={12} />
-                              {meta?.label || r}
+                              {meta ? (isEn ? meta.labelEn : meta.label) : r}
                             </span>
                           );
                         })}
                       </div>
                     </td>
                     <td style={{ whiteSpace: "nowrap", fontSize: 12, color: "#4f6356" }}>
-                      {new Date(adm.created_at).toLocaleDateString("pt-MZ")}
+                      {new Date(adm.created_at).toLocaleDateString(isEn ? "en-GB" : "pt-MZ")}
                     </td>
                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                       {isSuperAdmin ? (
                         isSelf ? (
                           <span style={{ fontSize: 11, color: "#7a8a7e", fontStyle: "italic" }}>
-                            Sessão actual (protegida)
+                            {isEn ? "Current session (protected)" : "Sessão actual (protegida)"}
                           </span>
                         ) : (
                           <div style={{ display: "inline-flex", gap: 6 }}>
@@ -502,9 +514,9 @@ export function AdminUsersManager({
                               className="adm-button adm-button-sm"
                               onClick={() => openEditModal(adm)}
                               disabled={busy}
-                              title="Editar privilégios deste administrador"
+                              title={isEn ? "Edit privileges for this administrator" : "Editar privilégios deste administrador"}
                             >
-                              <Edit3 size={14} /> Editar Privilégios
+                              <Edit3 size={14} /> {isEn ? "Edit Privileges" : "Editar Privilégios"}
                             </button>
                             <button
                               type="button"
@@ -515,14 +527,14 @@ export function AdminUsersManager({
                                 setRevokeError("");
                               }}
                               disabled={busy}
-                              title="Revogar todos os privilégios administrativos"
+                              title={isEn ? "Revoke all administrative privileges" : "Revogar todos os privilégios administrativos"}
                             >
-                              <Trash2 size={14} /> Revogar
+                              <Trash2 size={14} /> {isEn ? "Revoke" : "Revogar"}
                             </button>
                           </div>
                         )
                       ) : (
-                        <span style={{ fontSize: 11, color: "#7a8a7e" }}>Apenas Super Admin</span>
+                        <span style={{ fontSize: 11, color: "#7a8a7e" }}>{isEn ? "Super Admin only" : "Apenas Super Admin"}</span>
                       )}
                     </td>
                   </tr>
@@ -572,7 +584,7 @@ export function AdminUsersManager({
               }}
             >
               <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
-                <UserPlus size={18} /> Adicionar Administrador / Privilégios
+                <UserPlus size={18} /> {isEn ? "Add Administrator / Privileges" : "Adicionar Administrador / Privilégios"}
               </h3>
               <button
                 type="button"
@@ -600,7 +612,7 @@ export function AdminUsersManager({
                     cursor: "pointer",
                   }}
                 >
-                  Criar Nova Conta Admin
+                  {isEn ? "Create New Admin Account" : "Criar Nova Conta Admin"}
                 </button>
                 <button
                   type="button"
@@ -616,7 +628,7 @@ export function AdminUsersManager({
                     cursor: "pointer",
                   }}
                 >
-                  Promover Conta Existente
+                  {isEn ? "Promote Existing Account" : "Promover Conta Existente"}
                 </button>
               </div>
 
@@ -624,7 +636,7 @@ export function AdminUsersManager({
                 <>
                   <div style={{ marginBottom: 12 }}>
                     <label className="adm-field">
-                      <span>Nome Completo *</span>
+                      <span>{isEn ? "Full Name *" : "Nome Completo *"}</span>
                       <input
                         type="text"
                         required
@@ -638,24 +650,24 @@ export function AdminUsersManager({
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, marginBottom: 16 }}>
                     <label className="adm-field">
-                      <span>Email Institucional / Acesso *</span>
+                      <span>{isEn ? "Institutional / Access Email *" : "Email Institucional / Acesso *"}</span>
                       <input
                         type="email"
                         required
-                        placeholder="nome@kayalami.co.mz"
+                        placeholder="nome@kayalami.art"
                         value={newEmail}
                         onChange={(e) => setNewEmail(e.target.value)}
                         disabled={busy}
                       />
                     </label>
                     <label className="adm-field">
-                      <span>Palavra-passe Inicial (mín. 12 caract.) *</span>
+                      <span>{isEn ? "Initial Password (min. 12 chars) *" : "Palavra-passe Inicial (mín. 12 caract.) *"}</span>
                       <div style={{ position: "relative" }}>
                         <input
                           type={showPass ? "text" : "password"}
                           required
                           minLength={12}
-                          placeholder="Mínimo 12 caracteres"
+                          placeholder={isEn ? "Minimum 12 characters" : "Mínimo 12 caracteres"}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           disabled={busy}
@@ -710,7 +722,7 @@ export function AdminUsersManager({
               {/* Role Checkboxes */}
               <div style={{ marginBottom: 16 }}>
                 <span style={{ fontWeight: 700, fontSize: 12, color: "#26382e", display: "block", marginBottom: 8 }}>
-                  Privilégios a Atribuir *
+                  {isEn ? "Privileges to Assign *" : "Privilégios a Atribuir *"}
                 </span>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8 }}>
                   {ALL_ROLES.map((rKey) => {
@@ -738,9 +750,9 @@ export function AdminUsersManager({
                         />
                         <div>
                           <div style={{ fontWeight: 700, color: checked ? meta.color : "#1d2e24", fontSize: 12.5 }}>
-                            {meta.label}
+                            {isEn ? meta.labelEn : meta.label}
                           </div>
-                          <div style={{ fontSize: 11, color: "#54685c" }}>{meta.description}</div>
+                          <div style={{ fontSize: 11, color: "#54685c" }}>{isEn ? meta.descriptionEn : meta.description}</div>
                         </div>
                       </label>
                     );
@@ -756,7 +768,7 @@ export function AdminUsersManager({
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 12, borderTop: "1px solid #edf2e8" }}>
                 <button type="button" className="adm-button" onClick={() => setIsCreateOpen(false)} disabled={busy}>
-                  Cancelar
+                  {isEn ? "Cancel" : "Cancelar"}
                 </button>
                 <button
                   type="submit"
@@ -764,7 +776,9 @@ export function AdminUsersManager({
                   disabled={busy || (createMode === "promote" && !promoteUserId)}
                 >
                   {busy ? <LoaderCircle size={15} className="adm-spin" /> : <Check size={15} />}
-                  {createMode === "create" ? "Criar Administrador" : "Promover a Administrador"}
+                  {createMode === "create"
+                    ? (isEn ? "Create Administrator" : "Criar Administrador")
+                    : (isEn ? "Promote to Administrator" : "Promover a Administrador")}
                 </button>
               </div>
             </form>
@@ -811,7 +825,7 @@ export function AdminUsersManager({
               }}
             >
               <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
-                <ShieldCheck size={18} /> Editar Privilégios do Administrador
+                <ShieldCheck size={18} /> {isEn ? "Edit Administrator Privileges" : "Editar Privilégios do Administrador"}
               </h3>
               <button
                 type="button"
@@ -824,7 +838,7 @@ export function AdminUsersManager({
 
             <form onSubmit={handleEditSubmit} style={{ padding: 22, overflowY: "auto", fontSize: 13 }}>
               <div style={{ background: "#f7faf5", padding: "12px 16px", borderRadius: 8, border: "1px solid #dfe6d8", marginBottom: 16 }}>
-                <div style={{ fontSize: 11, color: "#6a7b70" }}>Administrador Selecionado:</div>
+                <div style={{ fontSize: 11, color: "#6a7b70" }}>{isEn ? "Selected Administrator:" : "Administrador Selecionado:"}</div>
                 <strong style={{ fontSize: 15, color: "#075941" }}>{editingAdmin.full_name}</strong>
                 <div style={{ fontSize: 11, fontFamily: "monospace", color: "#54685c", marginTop: 2 }}>
                   {editingAdmin.id}
@@ -857,9 +871,9 @@ export function AdminUsersManager({
                       />
                       <div>
                         <div style={{ fontWeight: 700, color: checked ? meta.color : "#1d2e24", fontSize: 12.5 }}>
-                          {meta.label}
+                          {isEn ? meta.labelEn : meta.label}
                         </div>
-                        <div style={{ fontSize: 11, color: "#54685c" }}>{meta.description}</div>
+                        <div style={{ fontSize: 11, color: "#54685c" }}>{isEn ? meta.descriptionEn : meta.description}</div>
                       </div>
                     </label>
                   );
@@ -874,10 +888,10 @@ export function AdminUsersManager({
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 12, borderTop: "1px solid #edf2e8" }}>
                 <button type="button" className="adm-button" onClick={() => setEditingAdmin(null)} disabled={busy}>
-                  Cancelar
+                  {isEn ? "Cancel" : "Cancelar"}
                 </button>
                 <button type="submit" className="adm-button adm-button-primary" disabled={busy}>
-                  {busy ? <LoaderCircle size={15} className="adm-spin" /> : <Check size={15} />} Guardar Privilégios
+                  {busy ? <LoaderCircle size={15} className="adm-spin" /> : <Check size={15} />} {isEn ? "Save Privileges" : "Guardar Privilégios"}
                 </button>
               </div>
             </form>
@@ -921,7 +935,7 @@ export function AdminUsersManager({
               }}
             >
               <h3 style={{ fontSize: 16, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "#fff" }}>
-                <AlertCircle size={18} /> Revogar Acesso Administrativo
+                <AlertCircle size={18} /> {isEn ? "Revoke Administrative Access" : "Revogar Acesso Administrativo"}
               </h3>
               <button
                 type="button"
@@ -934,10 +948,12 @@ export function AdminUsersManager({
 
             <div style={{ padding: 22, fontSize: 13 }}>
               <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: 14, marginBottom: 16, color: "#7f1d1d" }}>
-                Tem a certeza que deseja remover todos os privilégios administrativos de{" "}
+                {isEn ? "Are you sure you want to remove all administrative privileges from" : "Tem a certeza que deseja remover todos os privilégios administrativos de"}{" "}
                 <strong>{revokingAdmin.full_name}</strong>?
                 <div style={{ fontSize: 11.5, marginTop: 6 }}>
-                  Esta conta perderá imediatamente o acesso ao painel de gestão da KAYALAMI e deixará de constar na lista de administradores.
+                  {isEn
+                    ? "This account will immediately lose access to the KAYALAMI management portal and will be removed from the administrators list."
+                    : "Esta conta perderá imediatamente o acesso ao painel de gestão da KAYALAMI e deixará de constar na lista de administradores."}
                 </div>
               </div>
 
@@ -949,7 +965,7 @@ export function AdminUsersManager({
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
                 <button type="button" className="adm-button" onClick={() => setRevokingAdmin(null)} disabled={busy}>
-                  Cancelar
+                  {isEn ? "Cancel" : "Cancelar"}
                 </button>
                 <button
                   type="button"
@@ -958,7 +974,7 @@ export function AdminUsersManager({
                   onClick={executeRevokeAdmin}
                   disabled={busy}
                 >
-                  {busy ? <LoaderCircle size={15} className="adm-spin" /> : <X size={15} />} Confirmar Revogação
+                  {busy ? <LoaderCircle size={15} className="adm-spin" /> : <X size={15} />} {isEn ? "Confirm Revocation" : "Confirmar Revogação"}
                 </button>
               </div>
             </div>

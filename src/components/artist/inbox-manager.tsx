@@ -16,6 +16,7 @@ import {
   MessageSquareQuote,
   X,
 } from 'lucide-react';
+import { useLanguage } from '@/components/i18n/language-context';
 
 export interface CollaborationInquiry {
   id: string;
@@ -28,6 +29,8 @@ export interface CollaborationInquiry {
 }
 
 export function InboxManager({ inquiries }: { inquiries: CollaborationInquiry[] }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [expandedId, setExpandedId] = useState<string | null>(
     inquiries.length > 0 ? inquiries[0].id : null
   );
@@ -40,10 +43,11 @@ export function InboxManager({ inquiries }: { inquiries: CollaborationInquiry[] 
     return (
       <div className="ka-portal-card" style={{ padding: '48px 24px', textAlign: 'center' }}>
         <Mail size={42} style={{ color: '#008751', opacity: 0.5, marginBottom: '16px' }} />
-        <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>Sem mensagens por agora</h2>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: '8px' }}>{isEn ? 'No messages yet' : 'Sem mensagens por agora'}</h2>
         <p style={{ color: '#697d73', maxWidth: '480px', margin: '0 auto 20px' }}>
-          Quando curadores, promotores ou marcas enviarem propostas de colaboração através do seu
-          perfil público, elas aparecerão aqui.
+          {isEn
+            ? 'When curators, promoters, or brands send collaboration proposals through your public profile, they will appear here.'
+            : 'Quando curadores, promotores ou marcas enviarem propostas de colaboração através do seu perfil público, elas aparecerão aqui.'}
         </p>
       </div>
     );

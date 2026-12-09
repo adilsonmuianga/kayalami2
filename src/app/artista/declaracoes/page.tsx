@@ -1,4 +1,5 @@
 import { getIdentity } from '@/lib/auth';
+import { getServerLanguage } from '@/lib/i18n-server';
 import { OfficialStatement } from '@/components/artist/official-statement';
 import { OfficialMembershipForm } from '@/components/artist/official-membership-form';
 import { OfficialTaxStatement } from '@/components/artist/official-tax-statement';
@@ -13,7 +14,8 @@ export default async function ArtistStatementsPage({
 }: {
   searchParams: Promise<{ tipo?: string }>;
 }) {
-  const identity = await getIdentity();
+  const [identity, language] = await Promise.all([getIdentity(), getServerLanguage()]);
+  const isEn = language === 'en';
   if (!identity) return null;
 
   const { tipo = 'repertorio' } = await searchParams;
@@ -38,12 +40,14 @@ export default async function ArtistStatementsPage({
   if (!artist && !membership.stage_name) {
     return (
       <div className="ka-portal-card" style={{ padding: 32, textAlign: 'center', background: '#fff', borderRadius: 8, border: '1px solid #dfe6d5' }}>
-        <h2>Perfil Artístico Não Encontrado</h2>
+        <h2>{isEn ? 'Artistic Profile Not Found' : 'Perfil Artístico Não Encontrado'}</h2>
         <p style={{ margin: '12px 0 24px', color: '#697d73' }}>
-          Para emitir extratos e certificados oficiais, é necessário completar a sua ficha de inscrição de membro.
+          {isEn
+            ? 'To issue official statements and certificates, please complete your member registration form.'
+            : 'Para emitir extratos e certificados oficiais, é necessário completar a sua ficha de inscrição de membro.'}
         </p>
         <Link href="/artista/completar-perfil" className="ka-portal-button">
-          Preencher Ficha de Inscrição
+          {isEn ? 'Fill Registration Form' : 'Preencher Ficha de Inscrição'}
         </Link>
       </div>
     );
@@ -63,7 +67,7 @@ export default async function ArtistStatementsPage({
     .filter((n): n is string => Boolean(n));
 
   const now = new Date();
-  const issuedAt = now.toLocaleDateString('pt-MZ', {
+  const issuedAt = now.toLocaleDateString(isEn ? 'en-US' : 'pt-MZ', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -72,7 +76,7 @@ export default async function ArtistStatementsPage({
   return (
     <div>
       {/* Document Type Switcher */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 24 }} className="no-print">
+      <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }} className="no-print">
         <Link
           href="/artista/declaracoes?tipo=repertorio"
           style={{
@@ -88,7 +92,7 @@ export default async function ArtistStatementsPage({
             border: `1px solid ${tipo === 'repertorio' ? '#075941' : '#dbe2d4'}`,
           }}
         >
-          <FileCheck size={16} /> Certidão de Obras e Repertório
+          <FileCheck size={16} /> {isEn ? 'Works & Repertoire Certificate' : 'Certidão de Obras e Repertório'}
         </Link>
 
         <Link
@@ -106,7 +110,7 @@ export default async function ArtistStatementsPage({
             border: `1px solid ${tipo === 'ficha' ? '#075941' : '#dbe2d4'}`,
           }}
         >
-          <FileSignature size={16} /> Ficha Oficial de Inscrição (KAYALAMI)
+          <FileSignature size={16} /> {isEn ? 'Official Membership Form (KAYALAMI)' : 'Ficha Oficial de Inscrição (KAYALAMI)'}
         </Link>
 
         <Link
@@ -124,7 +128,7 @@ export default async function ArtistStatementsPage({
             border: `1px solid ${tipo === 'fiscal' ? '#075941' : '#dbe2d4'}`,
           }}
         >
-          <ReceiptText size={16} /> Declaração Anual Fiscal (AT / NUIT)
+          <ReceiptText size={16} /> {isEn ? 'Annual Tax Statement (AT / NUIT)' : 'Declaração Anual Fiscal (AT / NUIT)'}
         </Link>
       </div>
 
@@ -137,8 +141,8 @@ export default async function ArtistStatementsPage({
         />
       ) : tipo === 'fiscal' ? (
         <OfficialTaxStatement
-          artistName={artist?.name || membership.stage_name || 'Artista'}
-          fullName={profile?.full_name || `${membership.first_name || ''} ${membership.last_name || ''}`.trim() || artist?.name || 'Membro'}
+          artistName={artist?.name || membership.stage_name || (isEn ? 'Artist' : 'Artista')}
+          fullName={profile?.full_name || `${membership.first_name || ''} ${membership.last_name || ''}`.trim() || artist?.name || (isEn ? 'Member' : 'Membro')}
           nuit={membership.nuit || '—'}
           idNumber={membership.id_number || '—'}
           memberId={artist?.id || identity.user.id}
@@ -148,11 +152,11 @@ export default async function ArtistStatementsPage({
         />
       ) : (
         <OfficialStatement
-          artistName={artist?.name || membership.stage_name || 'Artista'}
-          fullName={profile?.full_name || `${membership.first_name || ''} ${membership.last_name || ''}`.trim() || artist?.name || 'Membro'}
+          artistName={artist?.name || membership.stage_name || (isEn ? 'Artist' : 'Artista')}
+          fullName={profile?.full_name || `${membership.first_name || ''} ${membership.last_name || ''}`.trim() || artist?.name || (isEn ? 'Member' : 'Membro')}
           email={identity.user.email || ''}
           artistId={artist?.id || identity.user.id}
-          categories={categories.length > 0 ? categories : ['Música', 'Composição musical']}
+          categories={categories.length > 0 ? categories : (isEn ? ['Music', 'Musical composition'] : ['Música', 'Composição musical'])}
           works={works || []}
           issuedAt={issuedAt}
         />
