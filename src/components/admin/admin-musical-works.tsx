@@ -875,7 +875,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                                 <div key={idx} style={{ color: "#283b30", display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
                                   <strong>{s.share_percentage}%</strong> {s.name} ({s.role})
                                   {isSigned ? (
-                                    <span style={{ color: "#197a44", fontSize: 10, fontWeight: 600 }}>✓ Assinado</span>
+                                    <span style={{ color: "#197a44", fontSize: 10, fontWeight: 600 }}>{isEn ? "✓ Signed" : "✓ Assinado"}</span>
                                   ) : (
                                     <button
                                       type="button"
@@ -890,9 +890,9 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                                         cursor: "pointer",
                                         fontWeight: 700,
                                       }}
-                                      title="Homologar assinatura digital do co-autor"
+                                      title={isEn ? "Approve co-author digital signature" : "Homologar assinatura digital do co-autor"}
                                     >
-                                      Homologar Split
+                                      {isEn ? "Approve Split" : "Homologar Split"}
                                     </button>
                                   )}
                                 </div>
@@ -916,7 +916,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                               {work.registration_code}
                             </span>
                           ) : (
-                            <span style={{ color: "#8a9a8f", fontSize: 11 }}>Pendente</span>
+                            <span style={{ color: "#8a9a8f", fontSize: 11 }}>{isEn ? "Pending" : "Pendente"}</span>
                           )}
                           {work.iswc && (
                             <div style={{ fontSize: 10, color: "#687a6e", fontFamily: "monospace" }}>
@@ -927,17 +927,17 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                         <td>
                           {isRegistered && (
                             <span className="adm-badge adm-badge-green">
-                              <CheckCircle2 size={12} /> Homologada
+                              <CheckCircle2 size={12} /> {isEn ? "Approved" : "Homologada"}
                             </span>
                           )}
                           {isPending && (
                             <span className="adm-badge adm-badge-yellow">
-                              <Clock size={12} /> Em Análise
+                              <Clock size={12} /> {isEn ? "Under Review" : "Em Análise"}
                             </span>
                           )}
                           {isChanges && (
                             <span className="adm-badge adm-badge-red">
-                              <AlertCircle size={12} /> Correcção
+                              <AlertCircle size={12} /> {isEn ? "Correction" : "Correcção"}
                             </span>
                           )}
                         </td>
@@ -960,7 +960,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="adm-button adm-button-sm"
-                                title="Ouvir áudio demo"
+                                title={isEn ? "Listen to audio demo" : "Ouvir áudio demo"}
                               >
                                 <Headphones size={14} />
                               </a>
@@ -978,7 +978,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                                     setReviewAction("approve");
                                   }}
                                 >
-                                  <Check size={14} /> Homologar
+                                  <Check size={14} /> {isEn ? "Approve" : "Homologar"}
                                 </button>
 
                                 <button
@@ -990,7 +990,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                                     setReviewAction("request_changes");
                                   }}
                                 >
-                                  Pedir Alteração
+                                  {isEn ? "Request Changes" : "Pedir Alteração"}
                                 </button>
                               </>
                             )}
