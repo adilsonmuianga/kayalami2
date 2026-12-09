@@ -16,10 +16,12 @@ const roleNamesEn: Record<string, string> = { super_admin: 'Super Admin', admin:
 
 const moduleTitlesEn: Record<string, string> = {
   artistas: 'Artists',
+  categorias: 'Artistic Categories',
   eventos: 'Events',
   projectos: 'Projects',
   publicacoes: 'News',
   oportunidades: 'Opportunities',
+  galeria: 'Galleries',
   galerias: 'Galleries',
   paginas: 'Pages',
   menus: 'Navigation Menus',

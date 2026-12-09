@@ -23,6 +23,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { formatMZN, type RoyaltyStatementRecord } from "@/lib/musical-works";
 import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
+import { useLanguage } from "@/components/i18n/language-context";
 import type { RoyaltyPayout, RoyaltyLedgerEntry, RoyaltyAccountBalance } from "@/lib/royalties";
 
 interface RoyaltiesManagerProps {
@@ -50,6 +51,8 @@ export function RoyaltiesManager({
   initialPayoutRequests,
   initialLedger = [],
 }: RoyaltiesManagerProps) {
+  const { language } = useLanguage();
+  const isEn = language === "en";
   const [balance, setBalance] = useState(initialBalance);
   const [records, setRecords] = useState(initialRecords);
   const [payoutRequests, setPayoutRequests] = useState<RoyaltyPayout[]>(initialPayoutRequests);
@@ -245,12 +248,14 @@ export function RoyaltiesManager({
         }}
       >
         <div>
-          <span className="ka-eyebrow">DIREITOS PATRIMONIAIS & COBRANÇA</span>
+          <span className="ka-eyebrow">{isEn ? "PROPERTY RIGHTS & COLLECTION" : "DIREITOS PATRIMONIAIS & COBRANÇA"}</span>
           <h1 style={{ fontSize: 28, margin: "6px 0 4px", color: "#075941" }}>
-            Extratos & Liquidação de Royalties
+            {isEn ? "Statements & Royalty Payouts" : "Extratos & Liquidação de Royalties"}
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
-            Distribuição de receitas arrecadadas de radiodifusão (RM/TVM), execução pública comercial, streaming e concertos.
+            {isEn
+              ? "Distribution of revenues collected from broadcasting (RM/TVM), commercial public performance, streaming, and live concerts."
+              : "Distribuição de receitas arrecadadas de radiodifusão (RM/TVM), execução pública comercial, streaming e concertos."}
           </p>
         </div>
 
@@ -261,10 +266,10 @@ export function RoyaltiesManager({
             disabled={refreshing}
             className="button button-outline button-sm"
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            title="Atualizar dados em tempo real"
+            title={isEn ? "Refresh data in real time" : "Atualizar dados em tempo real"}
           >
             <RefreshCw size={14} className={refreshing ? "ka-spin" : ""} />
-            <span>{refreshing ? "A sincronizar..." : "Sincronizar"}</span>
+            <span>{refreshing ? (isEn ? "Syncing..." : "A sincronizar...") : (isEn ? "Sync" : "Sincronizar")}</span>
           </button>
 
           <button
@@ -273,7 +278,7 @@ export function RoyaltiesManager({
             className="button button-outline button-sm"
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
-            <Printer size={15} /> Imprimir / PDF
+            <Printer size={15} /> {isEn ? "Print / PDF" : "Imprimir / PDF"}
           </button>
 
           <button
@@ -286,7 +291,7 @@ export function RoyaltiesManager({
             className="button button-primary"
             style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
           >
-            <ArrowUpRight size={18} /> Solicitar Levantamento (Banco / M-Pesa / E-Mola)
+            <ArrowUpRight size={18} /> {isEn ? "Request Withdrawal (Bank / M-Pesa / E-Mola)" : "Solicitar Levantamento (Banco / M-Pesa / E-Mola)"}
           </button>
         </div>
       </div>
@@ -334,7 +339,7 @@ export function RoyaltiesManager({
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
             <span style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "#ead394", fontWeight: 700 }}>
-              Saldo Disponível para Levantamento
+              {isEn ? "Available Balance for Withdrawal" : "Saldo Disponível para Levantamento"}
             </span>
             <Wallet size={20} color="#ead394" />
           </div>
@@ -342,7 +347,7 @@ export function RoyaltiesManager({
             {formatMZN(balance.available_mzn)}
           </div>
           <p style={{ margin: "10px 0 0", fontSize: 11, color: "#c9dec5" }}>
-            Pronto para liquidação imediata para o NIB registado.
+            {isEn ? "Ready for immediate payout to your registered account." : "Pronto para liquidação imediata para o NIB registado."}
           </p>
         </div>
 
@@ -357,7 +362,7 @@ export function RoyaltiesManager({
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
             <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>
-              Total Histórico Liquidado
+              {isEn ? "Total Paid Out" : "Total Histórico Liquidado"}
             </span>
             <ArrowDownRight size={18} color="#1b7440" />
           </div>
@@ -365,7 +370,7 @@ export function RoyaltiesManager({
             {formatMZN(balance.total_paid_mzn)}
           </div>
           <p style={{ margin: "8px 0 0", fontSize: 11, color: "#7a8a7e" }}>
-            Total já transferido para a sua conta bancária
+            {isEn ? "Total already transferred to your account" : "Total já transferido para a sua conta bancária"}
           </p>
         </div>
 
@@ -380,7 +385,7 @@ export function RoyaltiesManager({
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
             <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600 }}>
-              Total Geral Arrecadado
+              {isEn ? "Total Earned" : "Total Geral Arrecadado"}
             </span>
             <ShieldCheck size={18} color="#075941" />
           </div>
@@ -388,7 +393,7 @@ export function RoyaltiesManager({
             {formatMZN(balance.total_earned_mzn)}
           </div>
           <p style={{ margin: "8px 0 0", fontSize: 11, color: "#7a8a7e" }}>
-            Somatório de execuções, streaming e concertos
+            {isEn ? "Sum of airplay, streaming, and concerts" : "Somatório de execuções, streaming e concertos"}
           </p>
         </div>
 
@@ -402,7 +407,7 @@ export function RoyaltiesManager({
           }}
         >
           <span style={{ fontSize: 11, color: "#6a7b70", textTransform: "uppercase", letterSpacing: "0.06em", display: "block", marginBottom: 6, fontWeight: 600 }}>
-            Conta Bancária Registada
+            {isEn ? "Registered Bank Account" : "Conta Bancária Registada"}
           </span>
           <div style={{ fontSize: 14, fontWeight: 700, color: "#075941", marginBottom: 2 }}>
             {bankInfo.bank_name}
@@ -478,7 +483,7 @@ export function RoyaltiesManager({
               marginBottom: -2,
             }}
           >
-            Extrato Integrado de Movimentos ({ledger.length})
+            {isEn ? `Integrated Transaction Ledger (${ledger.length})` : `Extrato Integrado de Movimentos (${ledger.length})`}
           </button>
           <button
             type="button"
@@ -495,7 +500,7 @@ export function RoyaltiesManager({
               marginBottom: -2,
             }}
           >
-            Apuramento por Categoria de Direitos ({records.length})
+            {isEn ? `Breakdown by Rights Category (${records.length})` : `Apuramento por Categoria de Direitos (${records.length})`}
           </button>
         </div>
 
@@ -508,7 +513,7 @@ export function RoyaltiesManager({
               className={`button button-sm ${ledgerFilter === "all" ? "button-primary" : "button-outline"}`}
               style={{ fontSize: 11, padding: "3px 10px" }}
             >
-              Todos
+              {isEn ? "All" : "Todos"}
             </button>
             <button
               type="button"
@@ -516,7 +521,7 @@ export function RoyaltiesManager({
               className={`button button-sm ${ledgerFilter === "credit" ? "button-primary" : "button-outline"}`}
               style={{ fontSize: 11, padding: "3px 10px" }}
             >
-              Apenas Créditos (+)
+              {isEn ? "Credits Only (+)" : "Apenas Créditos (+)"}
             </button>
             <button
               type="button"
@@ -524,7 +529,7 @@ export function RoyaltiesManager({
               className={`button button-sm ${ledgerFilter === "debit" ? "button-primary" : "button-outline"}`}
               style={{ fontSize: 11, padding: "3px 10px" }}
             >
-              Apenas Débitos / Saques (-)
+              {isEn ? "Debits / Payouts (-)" : "Apenas Débitos / Saques (-)"}
             </button>
           </div>
         )}
@@ -544,10 +549,12 @@ export function RoyaltiesManager({
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
             <div>
               <h3 style={{ fontSize: 16, margin: 0, color: "#075941", fontWeight: 700 }}>
-                Extrato Financeiro e Histórico de Liquidações
+                {isEn ? "Financial Statement & Payout History" : "Extrato Financeiro e Histórico de Liquidações"}
               </h3>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6a7b70" }}>
-                Histórico cronológico oficial de direitos creditados e valores levantados para conta bancária.
+                {isEn
+                  ? "Official chronological history of credited royalties and withdrawn amounts."
+                  : "Histórico cronológico oficial de direitos creditados e valores levantados para conta bancária."}
               </p>
             </div>
           </div>
@@ -556,12 +563,12 @@ export function RoyaltiesManager({
             <table style={{ minWidth: 720, width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
               <thead>
                 <tr style={{ background: "#f5f8f3", color: "#163124", textAlign: "left" }}>
-                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Natureza</th>
-                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Data</th>
-                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Descrição / Referência</th>
-                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>Categoria</th>
-                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "right" }}>Montante (MZN)</th>
-                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "center" }}>Estatuto</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>{isEn ? "Type" : "Natureza"}</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>{isEn ? "Date" : "Data"}</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>{isEn ? "Description / Reference" : "Descrição / Referência"}</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8" }}>{isEn ? "Category" : "Categoria"}</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "right" }}>{isEn ? "Amount (MZN)" : "Montante (MZN)"}</th>
+                  <th style={{ padding: "10px 14px", borderBottom: "1px solid #dfe6d8", textAlign: "center" }}>{isEn ? "Status" : "Estatuto"}</th>
                 </tr>
               </thead>
               <tbody>

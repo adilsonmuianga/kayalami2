@@ -28,6 +28,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { OfficialWorkCertificate } from "@/components/artist/official-work-certificate";
 import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
+import { useLanguage } from "@/components/i18n/language-context";
 import type { MusicalWorkMetadata, LivePerformanceItem } from "@/lib/musical-works";
 import { formatMZN } from "@/lib/musical-works";
 
@@ -87,6 +88,8 @@ function exportToCsv(filename: string, headers: string[], rows: (string | number
 }
 
 export function AdminMusicalWorks({ roles }: { roles: string[] }) {
+  const { language } = useLanguage();
+  const isEn = language === "en";
   const [activeTab, setActiveTab] = useState<"works" | "concerts" | "payouts">("works");
   const [works, setWorks] = useState<WorkAdminItem[]>([]);
   const [concerts, setConcerts] = useState<ConcertAdminItem[]>([]);
@@ -635,14 +638,16 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
     <>
       <div className="adm-page-header">
         <div>
-          <p className="adm-eyebrow">Sociedade de Gestão Colectiva & Direitos de Autor</p>
-          <h1>Repertório, Concertos & Royalties</h1>
+          <p className="adm-eyebrow">{isEn ? "Collective Management Society & Copyright" : "Sociedade de Gestão Colectiva & Direitos de Autor"}</p>
+          <h1>{isEn ? "Repertoire, Concerts & Royalties" : "Repertório, Concertos & Royalties"}</h1>
           <p>
-            Controlo total sobre as composições inscritas, validação de Split Sheets (100%), auditoria de concertos ao vivo e liquidação de proventos bancários.
+            {isEn
+              ? "Full control over registered compositions, Split Sheet (100%) validation, live concert auditing, and bank royalty payouts."
+              : "Controlo total sobre as composições inscritas, validação de Split Sheets (100%), auditoria de concertos ao vivo e liquidação de proventos bancários."}
           </p>
         </div>
         <button type="button" className="adm-button" onClick={loadData} disabled={loading}>
-          <RefreshCw size={15} className={loading ? "adm-spin" : ""} /> Actualizar
+          <RefreshCw size={15} className={loading ? "adm-spin" : ""} /> {isEn ? "Refresh" : "Actualizar"}
         </button>
       </div>
 
@@ -695,7 +700,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             color: activeTab === "works" ? "#fff" : "#283b30",
           }}
         >
-          <Disc size={17} /> Catálogo de Obras Musicais ({works.length})
+          <Disc size={17} /> {isEn ? `Musical Works Catalog (${works.length})` : `Catálogo de Obras Musicais (${works.length})`}
         </button>
 
         <button
@@ -715,7 +720,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             color: activeTab === "concerts" ? "#fff" : "#283b30",
           }}
         >
-          <Mic2 size={17} /> Concertos & Setlists ({concerts.length})
+          <Mic2 size={17} /> {isEn ? `Concerts & Setlists (${concerts.length})` : `Concertos & Setlists (${concerts.length})`}
           {pendingConcertsCount > 0 && (
             <span style={{ background: "#ead394", color: "#163124", padding: "1px 6px", borderRadius: 10, fontSize: 11 }}>
               {pendingConcertsCount}
@@ -740,7 +745,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             color: activeTab === "payouts" ? "#fff" : "#283b30",
           }}
         >
-          <Wallet size={17} /> Liquidação de Royalties ({payouts.length})
+          <Wallet size={17} /> {isEn ? `Royalty Payouts (${payouts.length})` : `Liquidação de Royalties (${payouts.length})`}
           {pendingPayoutsCount > 0 && (
             <span style={{ background: "#a92f29", color: "#fff", padding: "1px 6px", borderRadius: 10, fontSize: 11 }}>
               {pendingPayoutsCount}
@@ -760,7 +765,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             >
               <Clock size={16} />
               <strong>{submittedCount}</strong>
-              <span>Aguardam Homologação</span>
+              <span>{isEn ? "Pending Approval" : "Aguardam Homologação"}</span>
             </button>
 
             <button
@@ -770,7 +775,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             >
               <ShieldCheck size={16} />
               <strong>{registeredCount}</strong>
-              <span>Homologadas Oficiais</span>
+              <span>{isEn ? "Officially Registered" : "Homologadas Oficiais"}</span>
             </button>
 
             <button
@@ -780,7 +785,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             >
               <AlertCircle size={16} />
               <strong>{changesCount}</strong>
-              <span>Revisão Solicitada</span>
+              <span>{isEn ? "Changes Requested" : "Revisão Solicitada"}</span>
             </button>
 
             <button
@@ -790,7 +795,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             >
               <Disc size={16} />
               <strong>{works.length}</strong>
-              <span>Total no Catálogo</span>
+              <span>{isEn ? "Total in Catalog" : "Total no Catálogo"}</span>
             </button>
           </div>
 
@@ -798,7 +803,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             <div className="adm-search" style={{ flex: 1, minWidth: 260 }}>
               <Search size={16} />
               <input
-                placeholder="Pesquisar por título, artista, gênero ou código de registo…"
+                placeholder={isEn ? "Search by title, artist, genre, or registration code…" : "Pesquisar por título, artista, gênero ou código de registo…"}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -808,9 +813,9 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
               className="adm-button adm-button-outline"
               onClick={handleExportWorksCsv}
               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              title="Descarregar catálogo em ficheiro CSV / Excel"
+              title={isEn ? "Download catalog as CSV / Excel" : "Descarregar catálogo em ficheiro CSV / Excel"}
             >
-              <Download size={15} /> Exportar Catálogo (CSV)
+              <Download size={15} /> {isEn ? "Export Catalog (CSV)" : "Exportar Catálogo (CSV)"}
             </button>
           </div>
 
@@ -818,20 +823,20 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             <table className="adm-table" style={{ minWidth: 780, width: "100%", margin: 0 }}>
               <thead>
                 <tr>
-                  <th>Obra / Composição</th>
-                  <th>Artista / Criador</th>
-                  <th>Gênero & Duração</th>
-                  <th>Titularidade (Splits)</th>
-                  <th>Registo / ISWC</th>
-                  <th>Estatuto</th>
-                  <th style={{ textAlign: "right" }}>Ações</th>
+                  <th>{isEn ? "Work / Composition" : "Obra / Composição"}</th>
+                  <th>{isEn ? "Artist / Creator" : "Artista / Criador"}</th>
+                  <th>{isEn ? "Genre & Duration" : "Gênero & Duração"}</th>
+                  <th>{isEn ? "Ownership (Splits)" : "Titularidade (Splits)"}</th>
+                  <th>{isEn ? "Registration / ISWC" : "Registo / ISWC"}</th>
+                  <th>{isEn ? "Status" : "Estatuto"}</th>
+                  <th style={{ textAlign: "right" }}>{isEn ? "Actions" : "Ações"}</th>
                 </tr>
               </thead>
               <tbody>
                 {works.length === 0 ? (
                   <tr>
                     <td colSpan={7} style={{ textAlign: "center", padding: 32, color: "#697b6f" }}>
-                      Nenhuma obra encontrada para os filtros selecionados.
+                      {isEn ? "No works found for the selected filters." : "Nenhuma obra encontrada para os filtros selecionados."}
                     </td>
                   </tr>
                 ) : (
@@ -943,9 +948,9 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                                 type="button"
                                 className="adm-button adm-button-sm"
                                 onClick={() => setCertificateWork(work)}
-                                title="Ver Certificado Oficial"
+                                title={isEn ? "View Official Certificate" : "Ver Certificado Oficial"}
                               >
-                                <ShieldCheck size={14} /> Certidão
+                                <ShieldCheck size={14} /> {isEn ? "Certificate" : "Certidão"}
                               </button>
                             )}
 
@@ -1007,21 +1012,21 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
           <table className="adm-table" style={{ minWidth: 840, width: "100%", margin: 0 }}>
             <thead>
               <tr>
-                <th>Artista / Agrupamento</th>
-                <th>Evento & Data</th>
-                <th>Recinto & Cidade</th>
-                <th>Promotor</th>
-                <th>Obras Executadas (Setlist)</th>
-                <th>Estimativa Royalties</th>
-                <th>Estatuto</th>
-                <th style={{ textAlign: "right" }}>Ações</th>
+                <th>{isEn ? "Artist / Group" : "Artista / Agrupamento"}</th>
+                <th>{isEn ? "Event & Date" : "Evento & Data"}</th>
+                <th>{isEn ? "Venue & City" : "Recinto & Cidade"}</th>
+                <th>{isEn ? "Promoter" : "Promotor"}</th>
+                <th>{isEn ? "Performed Works (Setlist)" : "Obras Executadas (Setlist)"}</th>
+                <th>{isEn ? "Est. Royalties" : "Estimativa Royalties"}</th>
+                <th>{isEn ? "Status" : "Estatuto"}</th>
+                <th style={{ textAlign: "right" }}>{isEn ? "Actions" : "Ações"}</th>
               </tr>
             </thead>
             <tbody>
               {concerts.length === 0 ? (
                 <tr>
                   <td colSpan={8} style={{ textAlign: "center", padding: 32, color: "#697b6f" }}>
-                    Nenhum concerto declarado pelos artistas até ao momento.
+                    {isEn ? "No concerts declared by artists yet." : "Nenhum concerto declarado pelos artistas até ao momento."}
                   </td>
                 </tr>
               ) : (
@@ -1111,10 +1116,12 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
           >
             <div>
               <h3 style={{ fontSize: 16, margin: "0 0 2px", color: "#075941" }}>
-                Liquidações Bancárias & Lançamento de Royalties
+                {isEn ? "Bank Payouts & Royalty Distributions" : "Liquidações Bancárias & Lançamento de Royalties"}
               </h3>
               <p style={{ margin: 0, fontSize: 12, color: "#6a7b70" }}>
-                Gestão de saques bancários dos artistas e lançamento de distribuições de direitos arrecadados.
+                {isEn
+                  ? "Manage artist bank/mobile withdrawals and post collected royalty distributions."
+                  : "Gestão de saques bancários dos artistas e lançamento de distribuições de direitos arrecadados."}
               </p>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -1123,9 +1130,9 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                 className="adm-button adm-button-outline"
                 onClick={handleExportPayoutsCsv}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                title="Descarregar folha de liquidações para bancos em formato CSV / Excel"
+                title={isEn ? "Download payouts sheet as CSV / Excel" : "Descarregar folha de liquidações para bancos em formato CSV / Excel"}
               >
-                <Download size={15} /> Exportar Liquidações (CSV)
+                <Download size={15} /> {isEn ? "Export Payouts (CSV)" : "Exportar Liquidações (CSV)"}
               </button>
               {canPublish && (
                 <button
@@ -1135,7 +1142,7 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
                   disabled={busy}
                   style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                 >
-                  <Plus size={16} /> Lançar Distribuição de Royalties
+                  <Plus size={16} /> {isEn ? "Post Royalty Distribution" : "Lançar Distribuição de Royalties"}
                 </button>
               )}
             </div>
@@ -1145,19 +1152,19 @@ export function AdminMusicalWorks({ roles }: { roles: string[] }) {
             <table className="adm-table" style={{ minWidth: 760, width: "100%", margin: 0 }}>
             <thead>
               <tr>
-                <th>Artista / Beneficiário</th>
-                <th>Valor Solicitado</th>
-                <th>Destino / Carteira</th>
-                <th>Data do Pedido</th>
-                <th>Estatuto</th>
-                <th style={{ textAlign: "right" }}>Ações</th>
+                <th>{isEn ? "Artist / Beneficiary" : "Artista / Beneficiário"}</th>
+                <th>{isEn ? "Requested Amount" : "Valor Solicitado"}</th>
+                <th>{isEn ? "Destination / Wallet" : "Destino / Carteira"}</th>
+                <th>{isEn ? "Request Date" : "Data do Pedido"}</th>
+                <th>{isEn ? "Status" : "Estatuto"}</th>
+                <th style={{ textAlign: "right" }}>{isEn ? "Actions" : "Ações"}</th>
               </tr>
             </thead>
             <tbody>
               {payouts.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ textAlign: "center", padding: 32, color: "#697b6f" }}>
-                    Nenhum pedido de liquidação pendente.
+                    {isEn ? "No pending payout requests." : "Nenhum pedido de liquidação pendente."}
                   </td>
                 </tr>
               ) : (

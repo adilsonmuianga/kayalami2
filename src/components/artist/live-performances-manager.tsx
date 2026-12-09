@@ -18,6 +18,7 @@ import {
 import type { LivePerformanceItem, MusicalWorkMetadata } from "@/lib/musical-works";
 import { formatMZN } from "@/lib/musical-works";
 import { ToastHUD, type ToastFeedback } from "@/components/common/toast-hud";
+import { useLanguage } from "@/components/i18n/language-context";
 
 interface LivePerformancesManagerProps {
   initialPerformances: LivePerformanceItem[];
@@ -30,6 +31,8 @@ export function LivePerformancesManager({
   registeredWorks,
   artistName,
 }: LivePerformancesManagerProps) {
+  const { language } = useLanguage();
+  const isEn = language === "en";
   const [performances, setPerformances] = useState<LivePerformanceItem[]>(initialPerformances);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -138,12 +141,14 @@ export function LivePerformancesManager({
         }}
       >
         <div>
-          <span className="ka-eyebrow">DIREITOS DE EXECUÇÃO PÚBLICA AO VIVO</span>
+          <span className="ka-eyebrow">{isEn ? "LIVE PUBLIC PERFORMANCE RIGHTS" : "DIREITOS DE EXECUÇÃO PÚBLICA AO VIVO"}</span>
           <h1 style={{ fontSize: 28, margin: "6px 0 4px", color: "#075941" }}>
-            Concertos & Folhas de Execução (Setlists)
+            {isEn ? "Concerts & Setlists" : "Concertos & Folhas de Execução (Setlists)"}
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "#66776b" }}>
-            Declare os espetáculos ao vivo e as músicas tocadas no palco. A KAYALAMI apura e cobra junto aos promotores os direitos de execução pública devidos aos compositores.
+            {isEn
+              ? "Declare live shows and performed tracks. KAYALAMI audits and collects public performance royalties from promoters on behalf of composers."
+              : "Declare os espetáculos ao vivo e as músicas tocadas no palco. A KAYALAMI apura e cobra junto aos promotores os direitos de execução pública devidos aos compositores."}
           </p>
         </div>
 
@@ -153,7 +158,7 @@ export function LivePerformancesManager({
           className="button button-primary"
           style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
         >
-          <Plus size={18} /> Declarar Concerto / Setlist
+          <Plus size={18} /> {isEn ? "Declare Concert / Setlist" : "Declarar Concerto / Setlist"}
         </button>
       </div>
 
@@ -170,17 +175,19 @@ export function LivePerformancesManager({
         >
           <Mic2 size={42} color="#075941" style={{ margin: "0 auto 14px", opacity: 0.6 }} />
           <h3 style={{ fontSize: 18, color: "#1d2e24", margin: "0 0 6px" }}>
-            Nenhum concerto declarado ainda
+            {isEn ? "No concerts declared yet" : "Nenhum concerto declarado ainda"}
           </h3>
           <p style={{ margin: "0 auto 20px", maxWidth: 440, fontSize: 13, color: "#6e7e73" }}>
-            Sempre que atuar num festival, concerto, sala de espetáculos ou evento cultural em Moçambique ou no estrangeiro, submeta a sua folha de execução para receber os royalties correspondentes.
+            {isEn
+              ? "Whenever you perform at a festival, concert, venue, or cultural event, submit your setlist to claim your performance royalties."
+              : "Sempre que atuar num festival, concerto, sala de espetáculos ou evento cultural em Moçambique ou no estrangeiro, submeta a sua folha de execução para receber os royalties correspondentes."}
           </p>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
             className="button button-primary button-sm"
           >
-            <Plus size={16} /> Declarar Primeiro Concerto
+            <Plus size={16} /> {isEn ? "Declare First Concert" : "Declarar Primeiro Concerto"}
           </button>
         </div>
       ) : (

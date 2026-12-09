@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useLanguage } from '@/components/i18n/language-context';
 import {
   CheckCircle2,
   AlertCircle,
@@ -62,6 +63,8 @@ interface ApiResponse {
 }
 
 export function ArtistMemberships({ roles }: { roles: string[] }) {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [statusFilter, setStatusFilter] = useState('submitted');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -136,10 +139,12 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
     <>
       <div className="adm-page-header">
         <div>
-          <p className="adm-eyebrow">Filiação Musical & Direitos de Autor</p>
-          <h1>Inscrições de Membros Musicais</h1>
+          <p className="adm-eyebrow">{isEn ? 'Musical Membership & Copyright' : 'Filiação Musical & Direitos de Autor'}</p>
+          <h1>{isEn ? 'Member Registrations' : 'Inscrições de Membros Musicais'}</h1>
           <p>
-            Gestão, revisão e homologação oficial das fichas de inscrição de compositores, autores, produtores e editoras.
+            {isEn
+              ? 'Management, review, and official approval of registration forms for composers, authors, producers, and publishers.'
+              : 'Gestão, revisão e homologação oficial das fichas de inscrição de compositores, autores, produtores e editoras.'}
           </p>
         </div>
         <button
@@ -150,7 +155,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           }}
           disabled={loading}
         >
-          <RefreshCw size={15} className={loading ? 'adm-spin' : ''} /> Actualizar
+          <RefreshCw size={15} className={loading ? 'adm-spin' : ''} /> {isEn ? 'Refresh' : 'Actualizar'}
         </button>
       </div>
 
@@ -166,11 +171,11 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           style={{ cursor: 'pointer', textAlign: 'left', background: statusFilter === 'submitted' ? '#fff9e6' : undefined }}
         >
           <div className="adm-metric-top">
-            <span>A Aguardar Revisão</span>
+            <span>{isEn ? 'Pending Review' : 'A Aguardar Revisão'}</span>
             <Clock size={20} />
           </div>
           <strong>{result?.pendingCount ?? '—'}</strong>
-          <p>Fichas submetidas pendentes de homologação</p>
+          <p>{isEn ? 'Submitted forms awaiting approval' : 'Fichas submetidas pendentes de homologação'}</p>
         </button>
 
         <button
@@ -183,11 +188,11 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           style={{ cursor: 'pointer', textAlign: 'left', background: statusFilter === 'approved' ? '#f0f9ed' : undefined }}
         >
           <div className="adm-metric-top">
-            <span>Membros Homologados</span>
+            <span>{isEn ? 'Approved Members' : 'Membros Homologados'}</span>
             <ShieldCheck size={20} />
           </div>
           <strong>{result?.approvedCount ?? '—'}</strong>
-          <p>Inscrições aprovadas oficialmente</p>
+          <p>{isEn ? 'Officially approved registrations' : 'Inscrições aprovadas oficialmente'}</p>
         </button>
 
         <button
@@ -200,11 +205,11 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           style={{ cursor: 'pointer', textAlign: 'left', background: statusFilter === 'changes_requested' ? '#fdf2f2' : undefined }}
         >
           <div className="adm-metric-top">
-            <span>Alterações Pedidas</span>
+            <span>{isEn ? 'Changes Requested' : 'Alterações Pedidas'}</span>
             <AlertCircle size={20} />
           </div>
           <strong>{result?.changesCount ?? '—'}</strong>
-          <p>Aguardam correcções pelo artista</p>
+          <p>{isEn ? 'Awaiting artist updates' : 'Aguardam correcções pelo artista'}</p>
         </button>
 
         <button
@@ -217,11 +222,11 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
           style={{ cursor: 'pointer', textAlign: 'left', background: statusFilter === 'all' ? '#eef5ff' : undefined }}
         >
           <div className="adm-metric-top">
-            <span>Total de Registos</span>
+            <span>{isEn ? 'Total Records' : 'Total de Registos'}</span>
             <FileText size={20} />
           </div>
           <strong>{result?.totalCount ?? '—'}</strong>
-          <p>Todas as candidaturas de membros</p>
+          <p>{isEn ? 'All member applications' : 'Todas as candidaturas de membros'}</p>
         </button>
       </div>
 
@@ -229,10 +234,10 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {[
-            { id: 'submitted', label: 'Pendentes' },
-            { id: 'approved', label: 'Homologadas' },
-            { id: 'changes_requested', label: 'Alterações Pedidas' },
-            { id: 'all', label: 'Todas as Fichas' },
+            { id: 'submitted', label: isEn ? 'Pending' : 'Pendentes' },
+            { id: 'approved', label: isEn ? 'Approved' : 'Homologadas' },
+            { id: 'changes_requested', label: isEn ? 'Changes Requested' : 'Alterações Pedidas' },
+            { id: 'all', label: isEn ? 'All Forms' : 'Todas as Fichas' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -262,7 +267,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Pesquisar por nome, NUIT, email, banco…"
+            placeholder={isEn ? 'Search by name, tax ID, email, bank…' : 'Pesquisar por nome, NUIT, email, banco…'}
             style={{
               padding: '8px 12px',
               fontSize: '13px',
@@ -283,7 +288,7 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
 
       {loading && !result && (
         <p className="adm-loading">
-          <LoaderCircle size={20} className="adm-spin" /> A carregar inscrições de membros…
+          <LoaderCircle size={20} className="adm-spin" /> {isEn ? 'Loading member registrations…' : 'A carregar inscrições de membros…'}
         </p>
       )}
 
@@ -291,11 +296,11 @@ export function ArtistMemberships({ roles }: { roles: string[] }) {
       {result && result.data.length === 0 && (
         <div className="adm-panel" style={{ padding: 36, textAlign: 'center' }}>
           <ShieldCheck size={36} color="#839987" style={{ margin: '0 auto 12px' }} />
-          <h3>Nenhuma inscrição encontrada neste estado.</h3>
+          <h3>{isEn ? 'No registrations found in this status.' : 'Nenhuma inscrição encontrada neste estado.'}</h3>
           <p style={{ color: '#68776a', fontSize: '12px' }}>
             {statusFilter === 'submitted'
-              ? 'Todas as fichas de inscrição submetidas foram homologadas.'
-              : 'Não há registos que correspondam aos filtros seleccionados.'}
+              ? (isEn ? 'All submitted registration forms have been approved.' : 'Todas as fichas de inscrição submetidas foram homologadas.')
+              : (isEn ? 'No records match the selected filters.' : 'Não há registos que correspondam aos filtros seleccionados.')}
           </p>
         </div>
       )}
